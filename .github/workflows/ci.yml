@@ -1,0 +1,96 @@
+name: Cross-Platform CI (Linux · Windows · macOS)
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  lint-and-js:
+    name: Lint Python & Check Frontend JS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Ruff
+        run: python -m pip install --upgrade pip ruff
+      - name: Ruff Check
+        run: ruff check .
+      - name: Syntax-Check All Frontend JS
+        run: |
+          for f in src/tonytak_cc/web/static/js/*.js; do
+            node --check "$f"
+          done
+      - name: Check Shell Installers
+        run: bash -n install.sh install-mac.sh
+
+  test-matrix:
+    name: Test & Smoke Check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install NenKore & Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+      - name: Validate PowerShell Installer AST (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD\install.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
+          Write-Host "install.ps1 syntax verified cleanly!"
+      - name: Run Cross-Platform Core, Web & Safety Unit Tests
+        env:
+          PYTHONPATH: src
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m unittest tests.test_core tests.test_chat_bus tests.test_safety_guard tests.test_web_server tests.test_remote_auth_voice tests.test_upgrades -v
+      - name: Live Ephemeral Server Boot & Health Smoke Test
+        env:
+          PYTHONPATH: src
+        run: |
+          python -c "
+          import asyncio, tempfile
+          from pathlib import Path
+          import aiohttp
+          from tonytak_cc.core.interfaces import AppSettings
+          from tonytak_cc.web.server import WebServer
+
+          async def smoke():
+              with tempfile.TemporaryDirectory() as td:
+                  root = Path(td)
+                  s = AppSettings(profiles_dir=root/'p', config_dir=root/'c', data_dir=root/'d', chrome_config_dir=root/'ch')
+                  srv = WebServer(settings=s, settings_path=root/'c'/'settings.json', session_token='ci-tok', enable_background_poll=False, enable_warmup=False, enable_persistent_sessions=False)
+                  port = await srv.start(port=0)
+                  async with aiohttp.ClientSession() as sess:
+                      async with sess.get(f'http://127.0.0.1:{port}/?token=ci-tok') as r:
+                          assert r.status == 200, f'Expected 200, got {r.status}'
+                      async with sess.get(f'http://127.0.0.1:{port}/api/bootstrap', headers={'X-Session-Token': 'ci-tok'}) as r:
+                          assert r.status == 200
+                          data = await r.json()
+                          assert data['auth']['open_core'] is True
+                          assert data['auth']['gate_required'] is False
+                          print('SMOKE_OK', data['version'], 'open_core=True')
+                  await srv.shutdown()
+
+          asyncio.run(smoke())
+          "

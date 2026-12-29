@@ -1,0 +1,11 @@
+{
+  "name": "NenKore — Mobile Remote",
+  "short_name": "NenKore",
+  "start_url": "/remote/app",
+  "display": "standalone",
+  "background_color": "#090B10",
+  "theme_color": "#090B10",
+  "icons": [
+    {"src": "/remote/icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}

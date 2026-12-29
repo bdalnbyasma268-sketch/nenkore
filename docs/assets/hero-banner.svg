@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="NenKore — Multi-Agent AI Command Studio by Yusef Altony">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#04060b"/>
+      <stop offset="52%" stop-color="#0a1122"/>
+      <stop offset="100%" stop-color="#0d0a1f"/>
+    </linearGradient>
+    <radialGradient id="glowCyan" cx="22%" cy="35%" r="48%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowViolet" cx="80%" cy="62%" r="48%">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="nkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#c084fc"/>
+    </linearGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#8b5cf6" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0.55"/>
+    </linearGradient>
+    <pattern id="dotGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#94a3b8" fill-opacity="0.16"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="420" rx="28" fill="url(#bgGrad)"/>
+  <rect width="1280" height="420" rx="28" fill="url(#dotGrid)"/>
+  <rect width="1280" height="420" rx="28" fill="url(#glowCyan)"/>
+  <rect width="1280" height="420" rx="28" fill="url(#glowViolet)"/>
+  <rect x="1.5" y="1.5" width="1277" height="417" rx="27" fill="none" stroke="url(#borderGrad)" stroke-width="2"/>
+
+  <!-- Left Glowing NK Emblem -->
+  <g transform="translate(88, 96)">
+    <rect x="0" y="0" width="152" height="152" rx="34" fill="#070c18" stroke="url(#nkGrad)" stroke-width="3"/>
+    <path d="M36 114V38h16l34 48V38h16v76H86L52 66v48H36z" fill="#38bdf8"/>
+    <path d="M110 38h16v33l20-33h18l-23 36 25 40h-19l-21-34v34h-16V38z" fill="url(#nkGrad)" transform="scale(0.68) translate(46, 22)"/>
+  </g>
+
+  <!-- Title & Tagline -->
+  <text x="278" y="158" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="78" font-weight="900" letter-spacing="-2" fill="#f8fafc">Nen<tspan fill="url(#nkGrad)">Kore</tspan></text>
+  <text x="280" y="206" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="25" font-weight="600" fill="#cbd5e1">Open-Core Multi-Agent AI Desktop Command Studio</text>
+  <text x="280" y="244" font-family="IBM Plex Sans Arabic, Tahoma, Segoe UI, sans-serif" font-size="22" font-weight="700" fill="#94a3b8">مركز قيادة فرق الذكاء الاصطناعي · إدارة الكوتا الحقيقية · ربط حسابات كروم · التحكم المحلي</text>
+
+  <!-- OS & Version Badges -->
+  <g transform="translate(280, 274)">
+    <rect x="0" y="0" width="132" height="38" rx="19" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.45"/>
+    <circle cx="22" cy="19" r="5" fill="#10b981"/>
+    <text x="36" y="25" font-family="JetBrains Mono, monospace" font-size="15" font-weight="700" fill="#f8fafc">v2.6.0</text>
+
+    <rect x="148" y="0" width="112" height="38" rx="19" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.35"/>
+    <text x="204" y="25" text-anchor="middle" font-family="Inter, sans-serif" font-size="15" font-weight="700" fill="#e2e8f0">Linux</text>
+
+    <rect x="274" y="0" width="128" height="38" rx="19" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.35"/>
+    <text x="338" y="25" text-anchor="middle" font-family="Inter, sans-serif" font-size="15" font-weight="700" fill="#e2e8f0">Windows</text>
+
+    <rect x="416" y="0" width="116" height="38" rx="19" fill="#0f172a" stroke="#94a3b8" stroke-opacity="0.35"/>
+    <text x="474" y="25" text-anchor="middle" font-family="Inter, sans-serif" font-size="15" font-weight="700" fill="#e2e8f0">macOS</text>
+
+    <rect x="546" y="0" width="150" height="38" rx="19" fill="#0f172a" stroke="#8b5cf6" stroke-opacity="0.45"/>
+    <text x="621" y="25" text-anchor="middle" font-family="Inter, sans-serif" font-size="15" font-weight="700" fill="#c4b5fd">MIT License</text>
+  </g>
+
+  <!-- Subtle Footer Signature -->
+  <line x1="88" y1="348" x2="1192" y2="348" stroke="#94a3b8" stroke-opacity="0.16" stroke-width="1"/>
+  <text x="640" y="388" text-anchor="middle" font-family="IBM Plex Sans Arabic, Inter, Segoe UI, sans-serif" font-size="22" font-weight="800" fill="#e2e8f0">
+    صُمّم وطُوّر بواسطة  <tspan fill="url(#nkGrad)">يوسف التوني · Yusef Altony</tspan>
+  </text>
+</svg>

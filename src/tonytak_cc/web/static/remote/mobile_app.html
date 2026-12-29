@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" translate="no" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#090B10" id="themeMeta">
+<link rel="manifest" href="/remote/manifest.json">
+<link rel="icon" href="/remote/icon.svg" type="image/svg+xml">
+<title>NenKore — Mobile Remote</title>
+<script>
+(function(){
+  try{
+    var t=localStorage.getItem('nkMobTheme')||'dark';
+    if(t==='dark'||t==='light'){
+      document.documentElement.setAttribute('data-theme',t);
+      var m=document.getElementById('themeMeta');
+      if(m) m.content=t==='dark'?'#090B10':'#F5F7FB';
+    }
+  }catch(e){}
+})();
+</script>
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#F5F7FB;
+    --bg2:#FFFFFF;
+    --card:#FFFFFF;
+    --well:#EEF2F8;
+    --line:#E2E7F0;
+    --line-strong:#CBD5E1;
+    --txt:#0B0F1A;
+    --mute:#526077;
+    --accent:#1456FF;
+    --accent-hover:#0E44D4;
+    --accent-soft:rgba(20,86,255,.11);
+    --stage:#0B0F1A;
+    --stage-line:#21293C;
+    --ok:#059669;
+    --ok-soft:rgba(5,150,105,.12);
+    --warn:#D97706;
+    --warn-soft:rgba(217,119,6,.12);
+    --bad:#DC2626;
+    --bad-soft:rgba(220,38,38,.12);
+    --shadow-sm:0 2px 10px rgba(11,15,26,.04);
+    --shadow-md:0 18px 44px rgba(11,15,26,.12);
+    --r:18px;
+  }
+  html[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#090B10;
+    --bg2:#111520;
+    --card:#141926;
+    --well:#1A2132;
+    --line:#21293C;
+    --line-strong:#313E59;
+    --txt:#F4F6FB;
+    --mute:#9CA8C2;
+    --accent:#4D8BFF;
+    --accent-hover:#6BA0FF;
+    --accent-soft:rgba(77,139,255,.15);
+    --stage:#05070B;
+    --stage-line:#1D2639;
+    --ok:#2DD488;
+    --ok-soft:rgba(45,212,136,.14);
+    --warn:#F5B942;
+    --warn-soft:rgba(245,185,66,.14);
+    --bad:#F87171;
+    --bad-soft:rgba(248,113,113,.14);
+    --shadow-sm:0 2px 12px rgba(0,0,0,.32);
+    --shadow-md:0 22px 52px rgba(0,0,0,.6);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{
+    font-family:"IBM Plex Sans Arabic","Inter","Segoe UI",system-ui,Tahoma,sans-serif;
+    background:var(--bg);color:var(--txt);
+    display:flex;flex-direction:column;overflow:hidden;
+    transition:background-color .2s ease,color .2s ease;
+  }
+  button{font:inherit;color:inherit;cursor:pointer}
+  a{color:inherit;text-decoration:none}
+  svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  /* Header (AgRemote Signature + NenKore Polish) */
+  header{
+    display:flex;align-items:center;gap:9px;
+    padding:10px 13px;padding-top:max(10px,env(safe-area-inset-top));
+    background:var(--bg2);border-bottom:1px solid var(--line);
+    box-shadow:var(--shadow-sm);z-index:4;flex:none;
+  }
+  .icon-btn{
+    width:38px;height:38px;border-radius:11px;border:1px solid var(--line);
+    background:var(--card);display:grid;place-items:center;flex:none;
+    transition:border-color .15s,background .15s,transform .1s;
+  }
+  .icon-btn:hover,.icon-btn:active{background:var(--well);border-color:var(--line-strong)}
+  .icon-btn:active{transform:scale(.96)}
+  html[data-theme="light"] .ico-sun{display:none}
+  html[data-theme="dark"] .ico-moon{display:none}
+  .logo{
+    width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;
+    overflow:hidden;background:#0B0F1A;border:1px solid var(--stage-line);
+  }
+  .logo img{width:100%;height:100%;display:block}
+  .ttl{flex:1;min-width:0}
+  .ttl b{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+  .status{
+    display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);
+    border:0;background:none;padding:0;max-width:100%;text-align:start;
+  }
+  .status span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--bad);flex:none}
+  .dot.on{background:var(--ok)}
+  .dot.busy{background:var(--warn);animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.32}}
+
+  .tier-chip{
+    display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+    font-size:11.5px;font-weight:800;border:1px solid var(--line);background:var(--well);color:var(--mute);flex:none;
+  }
+  .tier-chip.pro{background:var(--stage);border-color:var(--stage-line);color:#fff}
+  .tier-chip i{width:6px;height:6px;border-radius:999px;background:currentColor;display:inline-block}
+  .tier-chip.pro i{background:#2DD488}
+
+  #announce{
+    display:none;background:var(--warn-soft);border-bottom:1px solid rgba(245,185,66,.35);
+    color:var(--txt);padding:8px 14px;font-size:13px;line-height:1.5;text-align:center;
+  }
+
+  /* Quick Sub-Bar (Quota + Team + Screen Shortcuts) */
+  .quick-bar{
+    display:flex;align-items:center;gap:7px;padding:7px 13px;
+    background:var(--bg2);border-bottom:1px solid var(--line);
+    overflow-x:auto;flex:none;scrollbar-width:none;
+  }
+  .quick-bar::-webkit-scrollbar{display:none}
+  .qpill{
+    display:inline-flex;align-items:center;gap:6px;flex:none;
+    padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;
+    border:1px solid var(--line);background:var(--card);color:var(--mute);
+    transition:border-color .15s,color .15s,background .15s;
+  }
+  .qpill:hover,.qpill.on{border-color:var(--accent);color:var(--txt);background:var(--accent-soft)}
+  .qpill svg{width:14px;height:14px}
+  .qpill .qdot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+
+  /* Messages Canvas */
+  #msgs{
+    flex:1;overflow-y:auto;padding:18px 14px 12px;
+    display:flex;flex-direction:column;gap:14px;
+    max-width:860px;width:100%;margin:0 auto;
+  }
+  .row{display:flex;flex-direction:column;max-width:100%}
+  .row.user{align-items:flex-start}
+  .row.agent{align-items:flex-end}
+  [dir=ltr] .row.user{align-items:flex-end}
+  [dir=ltr] .row.agent{align-items:flex-start}
+  .who{
+    font-size:11.5px;font-weight:700;color:var(--mute);margin:0 6px 4px;
+    display:flex;align-items:center;gap:6px;
+  }
+  .who .mbadge{
+    font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;
+    background:var(--well);border:1px solid var(--line);color:var(--mute);
+  }
+  .bubble{
+    max-width:90%;padding:12px 15px;border-radius:var(--r);line-height:1.7;
+    font-size:14.8px;overflow-wrap:anywhere;box-shadow:var(--shadow-sm);
+  }
+  .user .bubble{
+    background:linear-gradient(135deg,var(--accent),#2E6BFF);color:#fff;
+    border-start-start-radius:6px;white-space:pre-wrap;
+  }
+  .agent .bubble{
+    background:var(--card);border:1px solid var(--line);
+    border-start-end-radius:6px;width:min(100%,760px);
+  }
+  .bubble p{margin:0 0 8px}.bubble p:last-child{margin-bottom:0}
+  .bubble h3,.bubble h4{margin:10px 0 6px;font-size:15.5px;font-weight:800}
+  .bubble ul,.bubble ol{margin:4px 0 8px;padding-inline-start:22px}
+  .bubble li{margin:3px 0}
+  .bubble code{
+    font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.8px;
+    background:var(--well);color:var(--txt);padding:2px 6px;border-radius:6px;
+    direction:ltr;unicode-bidi:isolate;
+  }
+  .user .bubble code{background:rgba(255,255,255,.22);color:#fff}
+  .bubble a{color:var(--accent);text-decoration:underline}
+  .bubble blockquote{margin:6px 0;padding:4px 11px;border-inline-start:3px solid var(--accent);color:var(--mute)}
+  .codebox{
+    direction:ltr;text-align:left;background:var(--stage);border:1px solid var(--stage-line);
+    color:#E2E8F0;border-radius:12px;margin:9px 0;overflow:hidden;
+  }
+  .codebar{
+    display:flex;justify-content:space-between;align-items:center;padding:6px 10px;
+    background:#121827;font-size:12px;color:#9CA8C2;border-bottom:1px solid var(--stage-line);
+  }
+  .codebar button{
+    border:1px solid #2C364D;background:#1B2438;color:#fff;border-radius:7px;
+    padding:3px 10px;font-size:11.5px;font-weight:700;
+  }
+  .codebox pre{margin:0;padding:11px 12px;overflow-x:auto;font:12.2px/1.55 ui-monospace,Consolas,monospace;white-space:pre;scrollbar-width:thin;scrollbar-color:#2C364D transparent}
+  .codebox pre::-webkit-scrollbar{height:4px}
+  .codebox pre::-webkit-scrollbar-thumb{background:#2C364D;border-radius:999px}
+  .tbl{overflow-x:auto;margin:8px 0}
+  .tbl table{border-collapse:collapse;font-size:13.2px;min-width:100%}
+  .tbl td,.tbl th{border:1px solid var(--line);padding:6px 9px;text-align:start;vertical-align:top}
+  .tbl th{background:var(--well);font-weight:700}
+
+  /* Collapsible Tool Steps */
+  .steps{
+    margin:0 0 9px;padding:7px 10px;border-radius:11px;background:var(--well);
+    border:1px solid var(--line);display:flex;flex-direction:column;gap:4px;
+  }
+  .steps-item{font-size:12.2px;color:var(--mute);display:flex;gap:6px;align-items:center}
+  .steps-item::before{content:"▸";color:var(--accent);font-weight:700}
+  .steps-item .st-ok{color:var(--ok);margin-inline-start:auto;font-weight:700}
+
+  .time{font-size:11px;color:var(--mute);margin:4px 8px 0;display:flex;gap:8px;align-items:center}
+  .att-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  .att-pill{
+    display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:8px;
+    background:rgba(255,255,255,.16);font-size:12px;font-weight:600;
+  }
+  .agent .att-pill{background:var(--well);color:var(--mute)}
+
+  .typing{display:flex;flex-direction:column;gap:6px;padding:12px 15px;width:auto!important}
+  .dots{display:flex;gap:5px;align-items:center}
+  .dots i{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:bounce 1.2s infinite}
+  .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+  @keyframes bounce{0%,60%,100%{transform:none;opacity:.45}30%{transform:translateY(-5px);opacity:1}}
+  .typing small{color:var(--mute);font-size:12.5px}
+
+  /* Empty Welcome State */
+  .empty{margin:auto;text-align:center;color:var(--mute);padding:26px 18px;max-width:460px;width:100%}
+  .empty .logo{width:64px;height:64px;border-radius:18px;margin:0 auto 14px;box-shadow:0 12px 32px rgba(77,139,255,.22)}
+  .empty h2{margin:0 0 6px;font-size:20px;color:var(--txt);font-weight:800}
+  .empty p{margin:0 0 18px;font-size:13.8px;line-height:1.6}
+  .starters{display:grid;grid-template-columns:1fr 1fr;gap:9px;text-align:start}
+  .starter{
+    border:1px solid var(--line);background:var(--card);border-radius:14px;padding:11px 12px;
+    display:flex;flex-direction:column;gap:3px;transition:border-color .15s,background .15s;
+  }
+  .starter:hover,.starter:active{border-color:var(--accent);background:var(--accent-soft)}
+  .starter b{font-size:13.2px;color:var(--txt)}
+  .starter small{font-size:11.8px;color:var(--mute);line-height:1.4}
+
+  /* Floating Action Chips (Stop etc.) */
+  #acts{display:flex;gap:8px;padding:0 14px 8px;overflow-x:auto;max-width:860px;width:100%;margin:0 auto}
+  #acts:empty{display:none}
+  .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 15px;font-size:13px;font-weight:700}
+  .chip.stop{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+
+  /* Attachment Preview Strip */
+  #attach{
+    display:none;align-items:center;gap:8px;padding:6px 14px 8px;
+    max-width:860px;width:100%;margin:0 auto;flex-wrap:wrap;
+  }
+  .att-chip{
+    display:inline-flex;align-items:center;gap:8px;padding:5px 10px;border-radius:12px;
+    background:var(--card);border:1px solid var(--line);font-size:12.5px;
+  }
+  .att-chip img{height:36px;width:36px;object-fit:cover;border-radius:7px}
+  .att-chip button{border:0;background:var(--well);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:11px}
+
+  /* Composer */
+  .composer-wrap{
+    background:var(--bg2);border-top:1px solid var(--line);
+    padding-bottom:max(8px,env(safe-area-inset-bottom));flex:none;
+  }
+  form.comp{
+    display:flex;align-items:flex-end;gap:8px;padding:10px 12px 6px;
+    max-width:860px;width:100%;margin:0 auto;
+  }
+  .fbtn{
+    width:42px;height:44px;border:1px solid var(--line);background:var(--card);
+    border-radius:13px;display:grid;place-items:center;color:var(--mute);flex:none;
+    transition:border-color .15s,color .15s;
+  }
+  .fbtn:hover{border-color:var(--line-strong);color:var(--txt)}
+  .fbtn.rec{color:#fff;background:var(--bad);border-color:var(--bad);animation:pulse 1s infinite}
+  textarea#box{
+    flex:1;resize:none;max-height:150px;min-height:44px;font:inherit;font-size:15px;line-height:1.5;
+    background:var(--well);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:10px 14px;outline:none;
+  }
+  textarea#box:focus{border-color:var(--accent);background:var(--card)}
+  #go{
+    width:44px;height:44px;border-radius:14px;border:0;background:var(--accent);
+    display:grid;place-items:center;flex:none;box-shadow:0 6px 16px rgba(77,139,255,.28);
+  }
+  #go svg{stroke:#fff}
+  [dir=rtl] #go svg{transform:scaleX(-1)}
+  #go:disabled{opacity:.45;box-shadow:none}
+
+  /* Bottom Plan Strip (AgRemote / Gemini Style) */
+  .plan-foot{
+    max-width:860px;margin:0 auto;padding:4px 14px 4px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    font-size:12px;color:var(--mute);
+  }
+  .pf-pill{
+    display:inline-flex;align-items:center;gap:6px;font-weight:800;
+    padding:2px 9px;border-radius:999px;background:var(--well);border:1px solid var(--line);color:var(--txt);
+  }
+  .pf-pill.pro{background:var(--stage);border-color:var(--stage-line);color:#fff}
+  .pf-pill i{width:6px;height:6px;border-radius:999px;background:var(--mute);display:inline-block}
+  .pf-pill.pro i{background:#2DD488}
+  .pf-link{color:var(--accent);font-weight:700;white-space:nowrap}
+
+  /* Scrim & Slide-Out Drawer */
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.58);opacity:0;pointer-events:none;transition:.2s;z-index:20}
+  .scrim.show{opacity:1;pointer-events:auto}
+  #drawer{
+    position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(86vw,344px);
+    background:var(--bg2);border-inline-end:1px solid var(--line);
+    transform:translateX(100%);transition:transform .24s ease;z-index:21;
+    display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);
+  }
+  [dir=ltr] #drawer{transform:translateX(-100%)}
+  #drawer.show{transform:none}
+  .dh{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;font-weight:800;border-bottom:1px solid var(--line)}
+  .newbtn{
+    margin:12px 12px 8px;border:0;border-radius:13px;padding:12px;background:var(--accent);color:#fff;
+    font-weight:700;display:flex;gap:8px;align-items:center;justify-content:center;
+    box-shadow:0 8px 20px rgba(77,139,255,.26);
+  }
+  .newbtn svg{stroke:#fff}
+  .dsearch{
+    margin:0 12px 8px;padding:9px 12px;border-radius:11px;border:1px solid var(--line);
+    background:var(--well);color:var(--txt);font:inherit;font-size:13.5px;outline:none;
+  }
+  .dsearch:focus{border-color:var(--accent)}
+  #convs{overflow-y:auto;flex:1;padding:0 10px 10px}
+  .conv{
+    width:100%;border:0;background:transparent;text-align:start;padding:10px 12px;border-radius:11px;
+    display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:2px;
+  }
+  .conv:hover,.conv.cur{background:var(--well)}
+  .conv.cur{border:1px solid var(--line-strong)}
+  .conv span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.8px;font-weight:600}
+  .conv small{color:var(--mute);flex:none;font-size:11px}
+  .sect{font-size:11.5px;color:var(--mute);padding:6px 14px 4px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+  .drawer-plan{
+    margin:6px 12px;padding:11px 13px;border-radius:14px;
+    background:var(--stage);border:1px solid var(--stage-line);color:#F4F6FB;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;
+  }
+  .drawer-plan small{display:block;color:#9CA8C2;font-size:11.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+  .dmenu{border-top:1px solid var(--line);padding:8px 10px max(10px,env(safe-area-inset-bottom))}
+  .mi{
+    width:100%;border:0;background:transparent;display:flex;gap:11px;align-items:center;
+    padding:10px 12px;border-radius:11px;font-size:13.8px;font-weight:600;text-align:start;
+  }
+  .mi:hover,.mi:active{background:var(--well)}
+  .mi svg{width:19px;height:19px;color:var(--mute);flex:none}
+  .mi .tag{
+    margin-inline-start:auto;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;
+    background:var(--well);border:1px solid var(--line);color:var(--mute);
+  }
+  .mi .tag.ok{background:var(--ok-soft);border-color:rgba(45,212,136,.3);color:var(--ok)}
+
+  /* Bottom Sheets (Models, Team & Quotas, Password) */
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;background:var(--bg2);border-top:1px solid var(--line);
+    border-radius:22px 22px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom));
+    transform:translateY(105%);transition:transform .24s ease;z-index:25;
+    display:flex;flex-direction:column;gap:11px;max-height:84vh;overflow-y:auto;
+    box-shadow:var(--shadow-md);max-width:680px;margin:0 auto;
+  }
+  .sheet.show{transform:none}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .sheet-head b{font-size:16.5px;font-weight:800}
+  .field{
+    width:100%;font:inherit;font-size:14.8px;padding:11px 13px;border-radius:12px;
+    border:1px solid var(--line-strong);background:var(--well);color:var(--txt);outline:none;
+  }
+  .field:focus{border-color:var(--accent);background:var(--card)}
+  .primary{border:0;border-radius:12px;padding:12px 16px;font-size:14.5px;font-weight:700;background:var(--accent);color:#fff}
+  .ghost{border:1px solid var(--line-strong);border-radius:12px;padding:11px 14px;background:var(--card);font-weight:700;font-size:14px}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .seg button{
+    border:1px solid var(--line);background:var(--well);border-radius:10px;padding:8px 6px;
+    font-size:12.5px;font-weight:700;color:var(--mute);
+  }
+  .seg button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--txt)}
+  .model-item{
+    display:flex;justify-content:space-between;align-items:center;width:100%;
+    border:1px solid var(--line);background:var(--well);border-radius:13px;padding:11px 13px;text-align:start;font-weight:700;font-size:13.8px;
+  }
+  .model-item.on{border-color:var(--accent);background:var(--accent-soft)}
+  .model-item small{color:var(--mute);font-weight:500;font-size:11.8px}
+
+  /* Accounts & Quotas Cards inside Team Sheet */
+  .kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .kpi{
+    background:var(--card);border:1px solid var(--line);border-radius:13px;padding:10px 11px;
+    display:flex;flex-direction:column;gap:2px;
+  }
+  .kpi small{font-size:11px;color:var(--mute)}
+  .kpi strong{font-size:18px;font-weight:800}
+  .acc-card{
+    background:var(--card);border:1px solid var(--line);border-radius:13px;padding:11px 13px;
+    display:flex;flex-direction:column;gap:7px;
+  }
+  .acc-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .acc-top b{font-size:13.5px}
+  .acc-top span{font-size:11.5px;color:var(--mute)}
+  .bar-wrap{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--mute)}
+  .bar{flex:1;height:6px;border-radius:999px;background:var(--well);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:999px;background:var(--ok)}
+  .bar i.mid{background:var(--warn)}
+  .bar i.low{background:var(--bad)}
+
+  /* Fullscreen Live Computer Screen Modal (Upgraded screen.html) */
+  #screenModal{
+    position:fixed;inset:0;background:#07090E;color:#F4F6FB;z-index:30;
+    display:none;flex-direction:column;
+  }
+  #screenModal.show{display:flex}
+  .scr-top{
+    display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+    padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));
+    background:#111520;border-bottom:1px solid #21293C;
+  }
+  .scr-btn{
+    background:#1A2132;color:#E2E8F0;border:1px solid #2E3A54;border-radius:9px;
+    padding:6px 11px;font-size:12.5px;font-weight:700;
+  }
+  .scr-btn.on,.scr-btn.pri{background:#4D8BFF;border-color:#4D8BFF;color:#fff}
+  #scrPauseBar{
+    display:none;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+    padding:10px 14px;background:#2A1F16;border-bottom:1px solid #5A3C22;color:#FFD8A8;font-size:13px;
+  }
+  #scrPauseBar.show{display:flex}
+  .scr-stage{
+    flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;
+    position:relative;padding:8px;background:#05070B;
+  }
+  .scr-stage img{max-width:100%;max-height:100%;border-radius:10px;border:1px solid #1E273B;display:block;cursor:crosshair}
+  .scr-status{position:absolute;padding:8px 14px;border-radius:10px;background:rgba(17,21,32,.88);font-size:13px;color:#9CA8C2}
+  .scr-foot{
+    display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding:10px 12px;
+    padding-bottom:max(10px,env(safe-area-inset-bottom));
+    background:#111520;border-top:1px solid #21293C;
+  }
+  .scr-foot input[type="text"]{
+    flex:1;min-width:140px;padding:8px 11px;border-radius:9px;border:1px solid #2E3A54;
+    background:#090B10;color:#fff;font:inherit;font-size:13.5px;outline:none;
+  }
+
+  #toast{
+    position:fixed;bottom:94px;left:50%;transform:translateX(-50%) translateY(18px);
+    background:var(--stage);color:#fff;border:1px solid var(--stage-line);
+    padding:9px 17px;border-radius:999px;font-size:13px;font-weight:700;
+    opacity:0;transition:.22s;pointer-events:none;z-index:40;max-width:90%;box-shadow:var(--shadow-md);
+  }
+  #toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="icon-btn" onclick="openDrawer()" aria-label="Menu">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+  </button>
+  <div class="logo"><img src="/remote/icon.svg" alt="NenKore"></div>
+  <div class="ttl">
+    <b id="title">NenKore</b>
+    <button class="status" type="button" onclick="openModels()">
+      <span id="dot" class="dot on"></span>
+      <span id="sub">متصل · جاري التحميل…</span>
+    </button>
+  </div>
+  <span id="hdrTier" class="tier-chip"><i></i><b id="hdrTierTxt">Free</b></span>
+  <button class="icon-btn" onclick="toggleTheme()" aria-label="Theme">
+    <svg class="ico-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+    <svg class="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></svg>
+  </button>
+  <button class="icon-btn" onclick="newConversation()" aria-label="New chat">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+</header>
+
+<div id="announce"></div>
+
+<div class="quick-bar">
+  <button class="qpill" type="button" onclick="openModels()">
+    <svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg>
+    <span id="qpModel">Model</span>
+  </button>
+  <button class="qpill" type="button" onclick="openTeam()">
+    <span class="qdot"></span>
+    <span id="qpQuota">الحسابات والكوتا</span>
+  </button>
+  <button class="qpill" type="button" onclick="openScreen()">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+    <span data-t="screenShort">شاشة الكمبيوتر</span>
+  </button>
+</div>
+
+<div id="msgs"></div>
+<div id="acts"></div>
+<div id="attach"></div>
+
+<div class="composer-wrap">
+  <form class="comp" onsubmit="sendMessage(event)">
+    <button type="button" class="fbtn" onclick="document.getElementById('fileInp').click()" aria-label="Attach file">
+      <svg viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+    </button>
+    <button type="button" class="fbtn" id="micBtn" onclick="toggleMic()" aria-label="Voice input">
+      <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    </button>
+    <textarea id="box" rows="1" dir="auto" placeholder="اكتب رسالتك للقائد الذكي…"></textarea>
+    <button id="go" type="submit" aria-label="Send">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </button>
+    <input id="fileInp" type="file" hidden onchange="pickFile(this.files[0])">
+  </form>
+  <div class="plan-foot">
+    <span style="display:inline-flex;align-items:center;gap:8px;min-width:0">
+      <span id="pfPill" class="pf-pill"><i></i><span id="pfPillTxt">NenKore Free</span></span>
+      <span id="pfAccount" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+    </span>
+    <a class="pf-link" href="https://github.com/bdalnbyasma268-sketch/nenkore" target="_blank" rel="noopener" data-t="managePlan">NenKore Open-Core</a>
+  </div>
+</div>
+
+<!-- Scrim & Slide-Out Drawer -->
+<div class="scrim" id="scrim" onclick="closeAll()"></div>
+<aside id="drawer">
+  <div class="dh">
+    <span style="display:flex;align-items:center;gap:8px">
+      <span class="logo" style="width:28px;height:28px;border-radius:8px"><img src="/remote/icon.svg" alt=""></span>
+      <span data-t="convs">المحادثات</span>
+    </span>
+    <button class="icon-btn" style="width:34px;height:34px" onclick="closeAll()">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <button class="newbtn" type="button" onclick="closeAll();newConversation()">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    <span data-t="newConv">محادثة جديدة</span>
+  </button>
+  <input id="convSearch" class="dsearch" type="search" dir="auto" placeholder="ابحث في المحادثات…" oninput="renderConvs()">
+  <div class="sect" data-t="oldConvs">سجل المحادثات</div>
+  <div id="convs"></div>
+  <div class="drawer-plan">
+    <div>
+      <b id="dpTier">NenKore Free</b>
+      <small id="dpSub"></small>
+    </div>
+    <a class="pf-link" href="https://github.com/bdalnbyasma268-sketch/nenkore" target="_blank" rel="noopener" data-t="managePlan">NenKore Open-Core</a>
+  </div>
+  <div class="dmenu">
+    <button class="mi" type="button" onclick="closeAll();openModels()">
+      <svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg>
+      <span data-t="modelMenu">الموديل ومستوى التفكير</span>
+      <span class="tag" id="miModelTag">Auto</span>
+    </button>
+    <button class="mi" type="button" onclick="closeAll();openTeam()">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span data-t="teamMenu">الحسابات والفريق والكوتا</span>
+      <span class="tag ok" id="miQuotaTag">—</span>
+    </button>
+    <button class="mi" type="button" onclick="closeAll();openScreen()">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+      <span data-t="screenMenu">شاشة الكمبيوتر المباشرة</span>
+      <span class="tag ok">Live</span>
+    </button>
+    <button class="mi" type="button" onclick="closeAll();openSheet('pwSheet')">
+      <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <span data-t="changePw">تغيير كلمة المرور</span>
+    </button>
+    <button class="mi" type="button" onclick="toggleTheme()">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2"/></svg>
+      <span data-t="themeBtn">تغيير المظهر</span>
+    </button>
+    <button class="mi" type="button" onclick="toggleLang()">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+      <span data-t="langBtn">English</span>
+    </button>
+    <button class="mi" type="button" onclick="doLogout()" style="color:var(--bad)">
+      <svg viewBox="0 0 24 24" style="color:var(--bad)"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l-5-5 5-5M5 12h12"/></svg>
+      <span data-t="logout">تسجيل خروج</span>
+    </button>
+  </div>
+</aside>
+
+<!-- Model & Thinking Picker Bottom Sheet -->
+<div class="sheet" id="modelSheet">
+  <div class="sheet-head">
+    <b data-t="modelMenu">الموديل ومستوى التفكير</b>
+    <button class="icon-btn" style="width:32px;height:32px" onclick="closeAll()">✕</button>
+  </div>
+  <div class="sect" style="padding:0" data-t="thinkingLbl">مستوى التفكير (Thinking)</div>
+  <div class="seg" id="effortSeg"></div>
+  <div class="sect" style="padding:2px 0 0" data-t="roleLbl">الحساب / القائد المستهدف</div>
+  <select id="roleSel" class="field"></select>
+  <div class="sect" style="padding:2px 0 0" data-t="chooseModel">اختر الموديل</div>
+  <div id="mlist" style="display:flex;flex-direction:column;gap:7px"></div>
+  <button class="ghost" type="button" onclick="closeAll()" data-t="close">إغلاق</button>
+</div>
+
+<!-- Accounts, Team & Quotas Sheet -->
+<div class="sheet" id="teamSheet">
+  <div class="sheet-head">
+    <b data-t="teamMenu">الحسابات والفريق والكوتا</b>
+    <button class="icon-btn" style="width:32px;height:32px" onclick="closeAll()">✕</button>
+  </div>
+  <div class="kpi-grid" id="teamKpis"></div>
+  <div class="sect" style="padding:4px 0 0" data-t="accountsList">حسابات الذكاء الاصطناعي المتصلة</div>
+  <div id="teamAccounts" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div class="sect" style="padding:4px 0 0" data-t="workerQueue">طابور مهام الفريق</div>
+  <div id="teamJobs" style="display:flex;flex-direction:column;gap:7px"></div>
+  <button class="ghost" type="button" onclick="closeAll()" data-t="close">إغلاق</button>
+</div>
+
+<!-- Change Password Sheet -->
+<div class="sheet" id="pwSheet">
+  <div class="sheet-head">
+    <b data-t="changePw">تغيير كلمة المرور</b>
+    <button class="icon-btn" style="width:32px;height:32px" onclick="closeAll()">✕</button>
+  </div>
+  <input id="oldpw" class="field" type="password" dir="ltr" data-ph="curPw" placeholder="كلمة المرور الحالية">
+  <input id="newpw" class="field" type="password" dir="ltr" data-ph="newPw" placeholder="كلمة المرور الجديدة (8 أحرف+)">
+  <input id="newpw2" class="field" type="password" dir="ltr" data-ph="newPw2" placeholder="أعد كتابة الجديدة">
+  <div id="pwMsg" style="font-size:13px;min-height:18px"></div>
+  <div style="display:flex;gap:8px">
+    <button class="primary" style="flex:2" type="button" onclick="savePassword()" data-t="save">حفظ</button>
+    <button class="ghost" style="flex:1" type="button" onclick="closeAll()" data-t="cancel">إلغاء</button>
+  </div>
+</div>
+
+<!-- Fullscreen Live Computer Screen Viewer (Upgraded screen.html) -->
+<div id="screenModal">
+  <div class="scr-top">
+    <button class="scr-btn" type="button" onclick="closeScreen()" data-t="backChat">→ رجوع للشات</button>
+    <div id="scrSpd" style="display:flex;gap:5px"></div>
+    <label style="margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#CBD5E1;cursor:pointer">
+      <input type="checkbox" id="scrTapChk">
+      <span data-t="tapClick">اللمس = نقر ماوس</span>
+    </label>
+  </div>
+  <div id="scrPauseBar">
+    <span data-t="scrPaused">توقف البث مؤقتاً بعد 60 ثانية لتوفير الإنترنت</span>
+    <button class="scr-btn pri" type="button" onclick="resumeScreen()" data-t="resume">استئناف البث</button>
+  </div>
+  <div class="scr-stage">
+    <img id="scrImg" alt="PC Live Screen">
+    <div id="scrMsg" class="scr-status">جاري تحميل الشاشة…</div>
+  </div>
+  <div class="scr-foot">
+    <input id="scrText" type="text" dir="auto" placeholder="اكتب نصاً للكمبيوتر…">
+    <button class="scr-btn pri" type="button" onclick="sendScreenText()" data-t="send">إرسال</button>
+    <button class="scr-btn" type="button" onclick="sendScreenKey('Return')">Enter</button>
+    <button class="scr-btn" type="button" onclick="sendScreenKey('BackSpace')">⌫</button>
+    <button class="scr-btn" type="button" onclick="sendScreenKey('Escape')">Esc</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+  const STR = {
+    ar: {
+      convs:'المحادثات', newConv:'محادثة جديدة', oldConvs:'سجل المحادثات',
+      modelMenu:'الموديل ومستوى التفكير', teamMenu:'الحسابات والفريق والكوتا', screenMenu:'شاشة الكمبيوتر المباشرة',
+      screenShort:'شاشة الكمبيوتر', changePw:'تغيير كلمة المرور', themeBtn:'تغيير المظهر', langBtn:'English',
+      logout:'تسجيل خروج', managePlan:'أجهزتي / الخطة', close:'إغلاق', cancel:'إلغاء', save:'حفظ', send:'إرسال',
+      thinkingLbl:'مستوى التفكير (Thinking)', roleLbl:'الحساب / القائد المستهدف', chooseModel:'اختر الموديل',
+      accountsList:'حسابات الذكاء الاصطناعي المتصلة', workerQueue:'طابور مهام الفريق',
+      placeholder:'اكتب رسالتك للقائد الذكي…', searchPh:'ابحث في المحادثات…',
+      you:'أنت', agent:'NenKore', connected:'متصل', working:'جاري الرد…', stop:'■ إيقاف',
+      copy:'نسخ', copied:'تم النسخ ✓', startTitle:'أهلاً بك في NenKore',
+      startSub:'أرسل أي أمر للقائد الذكي، ارفع ملفاً أو سجّل صوتك، وتابع كل حساباتك وشاشة كمبيوترك من موبايلك.',
+      backChat:'→ رجوع للشات', tapClick:'اللمس = نقر ماوس', resume:'استئناف البث',
+      scrPaused:'توقف البث مؤقتاً بعد 60 ثانية لتوفير الإنترنت',
+      curPw:'كلمة المرور الحالية', newPw:'كلمة المرور الجديدة (8 أحرف على الأقل)', newPw2:'أعد كتابة كلمة المرور الجديدة',
+      pwMismatch:'كلمتا المرور غير متطابقتين', noConvs:'لا توجد محادثات بعد',
+      noJobs:'طابور المهام فارغ حالياً', activeAccs:'حسابات نشطة', avgQuota:'متوسط الكوتا', queueJobs:'مهام نشطة',
+      recStart:'جاري التسجيل الصوتي… اضغط مجدداً للإرسال', recDone:'تم تفريغ الصوت ✓', recFail:'تعذر تفريغ الصوت',
+      uploaded:'تم إرفاق الملف ✓', uploadFail:'فشل رفع الملف', stopped:'تم إيقاف الرد',
+      s1t:'حالة الحسابات والكوتا', s1d:'اعرض الكوتا المتبقية لكل الحسابات المتصلة', s1p:'اعرض لي حالة كل الحسابات والكوتا المتبقية الآن.',
+      s2t:'تشغيل الفريق', s2d:'وزّع مهمة على الفريق وتابع التقدم', s2p:'اعرض حالة الفريق الحالي والوكلاء الجاهزين للعمل.',
+      s3t:'مراجعة سريعة', s3d:'افحص آخر تعديل أو كود في المشروع', s3p:'ما آخر التعديلات والحالة الحالية في المشروع؟',
+      s4t:'بث الشاشة', s4d:'شاهد وتحكّم في شاشة الكمبيوتر الآن', s4p:'__SCREEN__',
+      eco:'توفير نت', normal:'متوازن', fast:'سريع', autoRole:'تلقائي (ذكي بأعلى كوتا)'
+    },
+    en: {
+      convs:'Conversations', newConv:'New conversation', oldConvs:'Conversation history',
+      modelMenu:'Model & Thinking', teamMenu:'Accounts, Team & Quotas', screenMenu:'Live Computer Screen',
+      screenShort:'PC Screen', changePw:'Change password', themeBtn:'Switch theme', langBtn:'العربية',
+      logout:'Sign out', managePlan:'My devices / Plan', close:'Close', cancel:'Cancel', save:'Save', send:'Send',
+      thinkingLbl:'Thinking Level', roleLbl:'Target Account / Role', chooseModel:'Choose Model',
+      accountsList:'Connected AI Accounts', workerQueue:'Team Worker Queue',
+      placeholder:'Message NenKore Commander…', searchPh:'Search conversations…',
+      you:'You', agent:'NenKore', connected:'Connected', working:'Working…', stop:'■ Stop',
+      copy:'Copy', copied:'Copied ✓', startTitle:'Welcome to NenKore',
+      startSub:'Command your multi-agent AI squads, upload files, record voice, check live quotas, and view your desktop screen.',
+      backChat:'← Back to Chat', tapClick:'Tap = Mouse Click', resume:'Resume',
+      scrPaused:'Stream paused after 60s of inactivity to save data',
+      curPw:'Current password', newPw:'New password (min 8 chars)', newPw2:'Confirm new password',
+      pwMismatch:'New passwords do not match', noConvs:'No conversations yet',
+      noJobs:'Worker queue is idle', activeAccs:'Active Accounts', avgQuota:'Avg Weekly Quota', queueJobs:'Active Jobs',
+      recStart:'Recording voice… tap again to transcribe', recDone:'Voice transcribed ✓', recFail:'Transcription failed',
+      uploaded:'Attached file ✓', uploadFail:'Upload failed', stopped:'Turn stopped',
+      s1t:'Accounts & Quotas', s1d:'Inspect live quota headroom across accounts', s1p:'Show me the live status and remaining quota for all accounts.',
+      s2t:'Squad Status', s2d:'Check available squad roles & tasks', s2p:'Summarize our current squad roles and active tasks.',
+      s3t:'Quick Project Check', s3d:'Review latest progress and workspace health', s3p:'Give me a quick status summary of the current workspace.',
+      s4t:'Live PC Screen', s4d:'View and control your desktop now', s4p:'__SCREEN__',
+      eco:'Eco', normal:'Normal', fast:'Fast', autoRole:'Auto (Smart Failover)'
+    }
+  };
+
+  let LANG = localStorage.getItem('nkMobLang') || 'ar';
+  const L = k => (STR[LANG] && STR[LANG][k]) || STR.en[k] || k;
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+
+  let statusData = {};
+  let convs = [];
+  let currentConvId = '';
+  let currentConv = null;
+  let currentMessages = [];
+  let selectedModel = localStorage.getItem('nkMobModel') || '';
+  let selectedEffort = localStorage.getItem('nkMobEffort') || 'High';
+  let selectedRole = localStorage.getItem('nkMobRole') || 'auto';
+  let pendingAttachments = [];
+  let pollTimer = null;
+  let msgSig = '';
+
+  // Voice recording state
+  let mediaRec = null;
+  let voiceChunks = [];
+  let speechRec = null;
+
+  // Screen viewer state
+  const SCR_PRESETS = {
+    eco: { ms: 1500, w: 1024, q: 45, k: 'eco' },
+    normal: { ms: 1000, w: 1280, q: 55, k: 'normal' },
+    fast: { ms: 500, w: 1280, q: 55, k: 'fast' }
+  };
+  let scrSpd = localStorage.getItem('nkScrSpd') || 'normal';
+  if (!SCR_PRESETS[scrSpd]) scrSpd = 'normal';
+  let scrRunning = false, scrPaused = false, scrTimer = null, scrLastAct = 0;
+
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._h);
+    t._h = setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function applyLang() {
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-t]').forEach(n => { n.textContent = L(n.dataset.t); });
+    document.querySelectorAll('[data-ph]').forEach(n => { n.placeholder = L(n.dataset.ph); });
+    $('box').placeholder = L('placeholder');
+    $('convSearch').placeholder = L('searchPh');
+    renderStatusUI();
+    msgSig = '';
+    renderMessages();
+    renderConvs();
+    drawScrPresets();
+  }
+
+  window.toggleTheme = function() {
+    const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('nkMobTheme', next); } catch (e) {}
+    const m = $('themeMeta');
+    if (m) m.content = next === 'dark' ? '#090B10' : '#F5F7FB';
+  };
+
+  window.toggleLang = function() {
+    LANG = LANG === 'ar' ? 'en' : 'ar';
+    try { localStorage.setItem('nkMobLang', LANG); } catch (e) {}
+    applyLang();
+  };
+
+  window.openDrawer = function() { $('drawer').classList.add('show'); $('scrim').classList.add('show'); };
+  window.openSheet = function(id) { closeAll(); $(id).classList.add('show'); $('scrim').classList.add('show'); };
+  window.closeAll = function() {
+    ['drawer', 'modelSheet', 'teamSheet', 'pwSheet', 'scrim'].forEach(id => $(id).classList.remove('show'));
+  };
+
+  async function api(method, url, body) {
+    const opts = { method, credentials: 'same-origin', headers: {} };
+    if (body instanceof FormData) {
+      opts.body = body;
+    } else if (body !== undefined) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+    const r = await fetch(url, opts);
+    if (r.status === 401) { location.href = '/remote/login'; throw new Error('Unauthorized'); }
+    return r.json();
+  }
+
+  function isStreamingNow() {
+    return currentMessages.some(m => m.status === 'streaming') ||
+      Boolean((statusData.active_turns || []).includes(currentConvId));
+  }
+
+  function renderStatusUI() {
+    const kpis = statusData.kpis || {};
+    const auth = statusData.auth || {};
+    const plan = auth.plan || {};
+    const user = auth.user || {};
+    const tier = String(plan.tier || 'free').toLowerCase();
+    const isPaid = tier === 'pro' || tier === 'plus';
+    const shortTier = tier === 'pro' ? 'Pro' : tier === 'plus' ? 'Plus' : 'Free';
+    const fullTier = 'NenKore ' + shortTier;
+
+    $('hdrTier').className = 'tier-chip' + (isPaid ? ' pro' : '');
+    $('hdrTierTxt').textContent = shortTier;
+    $('pfPill').className = 'pf-pill' + (isPaid ? ' pro' : '');
+    $('pfPillTxt').textContent = fullTier;
+    $('pfAccount').textContent = user.email || '';
+    $('dpTier').textContent = fullTier;
+    $('dpSub').textContent = user.email || L('managePlan');
+
+    const ann = auth.announcement || {};
+    const annTxt = LANG === 'ar' ? (ann.text_ar || ann.text_en || '') : (ann.text_en || ann.text_ar || '');
+    $('announce').style.display = (ann.active && annTxt) ? 'block' : 'none';
+    $('announce').textContent = annTxt;
+
+    const effModel = selectedModel || statusData.default_model || 'Gemini Hydrogen';
+    const effThinking = selectedEffort || statusData.default_effort || 'High';
+    const busy = isStreamingNow();
+    $('dot').className = 'dot ' + (busy ? 'busy' : 'on');
+    $('title').textContent = (currentConv && currentConv.title) || 'NenKore';
+    $('sub').textContent = busy
+      ? L('working')
+      : `${L('connected')} · ${effModel} · ${effThinking} ▾`;
+    $('qpModel').textContent = `${effModel} (${effThinking})`;
+    $('miModelTag').textContent = effThinking;
+
+    const avgQ = kpis.avg_gemini_weekly != null ? `${Math.round(kpis.avg_gemini_weekly)}%` : '—';
+    const actC = `${kpis.connected_accounts || 0}/${kpis.total_accounts || 0}`;
+    $('qpQuota').textContent = `${L('avgQuota')}: ${avgQ} (${actC})`;
+    $('miQuotaTag').textContent = avgQ;
+
+    const acts = $('acts');
+    acts.textContent = '';
+    if (busy) {
+      const sb = el('button', 'chip stop', L('stop'));
+      sb.type = 'button';
+      sb.onclick = stopTurn;
+      acts.append(sb);
+    }
+  }
+
+  /* XSS-Safe Markdown Renderer (Code blocks w/ Copy, Tables, Headings, Lists, Inline code/links) */
+  function appendInline(parent, text) {
+    const tokenRe = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\))/g;
+    let last = 0, m;
+    while ((m = tokenRe.exec(text)) !== null) {
+      if (m.index > last) parent.append(document.createTextNode(text.slice(last, m.index)));
+      const tok = m[0];
+      if (tok.startsWith('`')) {
+        parent.append(el('code', '', tok.slice(1, -1)));
+      } else if (tok.startsWith('**')) {
+        parent.append(el('strong', '', tok.slice(2, -2)));
+      } else if (tok.startsWith('*')) {
+        parent.append(el('em', '', tok.slice(1, -1)));
+      } else if (m[2] && m[3]) {
+        const a = el('a', '', m[2]);
+        a.href = m[3]; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        parent.append(a);
+      }
+      last = m.index + tok.length;
+    }
+    if (last < text.length) parent.append(document.createTextNode(text.slice(last)));
+  }
+
+  function copyStr(s, btn) {
+    const ok = () => {
+      if (btn) { const old = btn.textContent; btn.textContent = L('copied'); setTimeout(() => { btn.textContent = old; }, 1400); }
+      else toast(L('copied'));
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(s).then(ok, () => fallbackCopy(s, ok));
+    } else fallbackCopy(s, ok);
+  }
+  function fallbackCopy(s, cb) {
+    const ta = el('textarea'); ta.value = s; ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); cb();
+  }
+
+  function renderMarkdown(container, src) {
+    const lines = String(src || '').replace(/\r\n/g, '\n').split('\n');
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (/^```/.test(line.trim())) {
+        const lang = line.trim().slice(3).trim() || 'code';
+        const buf = [];
+        i++;
+        while (i < lines.length && !/^```/.test(lines[i].trim())) { buf.push(lines[i]); i++; }
+        if (i < lines.length) i++;
+        const codeTxt = buf.join('\n');
+        const box = el('div', 'codebox');
+        const bar = el('div', 'codebar');
+        const btn = el('button', '', L('copy'));
+        btn.type = 'button';
+        btn.onclick = () => copyStr(codeTxt, btn);
+        bar.append(el('span', '', lang), btn);
+        box.append(bar, el('pre', '', codeTxt));
+        container.append(box);
+        continue;
+      }
+      if (/^#{1,4}\s+/.test(line)) {
+        const h = el('h4'); h.dir = 'auto';
+        appendInline(h, line.replace(/^#{1,4}\s+/, ''));
+        container.append(h);
+        i++; continue;
+      }
+      if (/^>\s?/.test(line)) {
+        const q = el('blockquote'); q.dir = 'auto';
+        appendInline(q, line.replace(/^>\s?/, ''));
+        container.append(q);
+        i++; continue;
+      }
+      if (/^\s*[-*•]\s+/.test(line)) {
+        const ul = el('ul'); ul.dir = 'auto';
+        while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
+          const li = el('li'); appendInline(li, lines[i].replace(/^\s*[-*•]\s+/, '')); ul.append(li); i++;
+        }
+        container.append(ul); continue;
+      }
+      if (/^\s*\d+\.\s+/.test(line)) {
+        const ol = el('ol'); ol.dir = 'auto';
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+          const li = el('li'); appendInline(li, lines[i].replace(/^\s*\d+\.\s+/, '')); ol.append(li); i++;
+        }
+        container.append(ol); continue;
+      }
+      if (line.includes('|') && i + 1 < lines.length && /^\s*\|?[\s:-]+\|/.test(lines[i + 1])) {
+        const wrap = el('div', 'tbl'), tbl = el('table');
+        const parseRow = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+        const hdr = parseRow(line);
+        const trH = el('tr'); hdr.forEach(c => { const th = el('th'); th.dir = 'auto'; appendInline(th, c); trH.append(th); });
+        tbl.append(trH);
+        i += 2;
+        while (i < lines.length && lines[i].includes('|') && lines[i].trim()) {
+          const tr = el('tr');
+          parseRow(lines[i]).forEach(c => { const td = el('td'); td.dir = 'auto'; appendInline(td, c); tr.append(td); });
+          tbl.append(tr); i++;
+        }
+        wrap.append(tbl); container.append(wrap); continue;
+      }
+      if (!line.trim()) { i++; continue; }
+      const p = el('p'); p.dir = 'auto';
+      const pBuf = [line]; i++;
+      while (i < lines.length && lines[i].trim() && !/^(```|#{1,4}\s|>\s|\s*[-*•]\s|\s*\d+\.\s)/.test(lines[i])) {
+        pBuf.push(lines[i]); i++;
+      }
+      appendInline(p, pBuf.join('\n'));
+      container.append(p);
+    }
+  }
+
+  function fmtTime(ts) {
+    if (!ts) return '';
+    try {
+      const d = typeof ts === 'number' ? new Date(ts * 1000) : new Date(ts);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleTimeString(LANG === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return ''; }
+  }
+
+  function renderMessages() {
+    const sig = JSON.stringify([currentConvId, currentMessages.map(m => [m.id, m.status, (m.content || '').length, ((m.tool_events || m.tool_calls) || []).length]), LANG]);
+    if (sig === msgSig) return;
+    msgSig = sig;
+    const box = $('msgs');
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+    box.textContent = '';
+
+    if (!currentMessages.length) {
+      const emp = el('div', 'empty');
+      const lg = el('div', 'logo'); const im = el('img'); im.src = '/remote/icon.svg'; im.alt = 'NenKore'; lg.append(im);
+      emp.append(lg, el('h2', '', L('startTitle')), el('p', '', L('startSub')));
+      const grid = el('div', 'starters');
+      [1, 2, 3, 4].forEach(n => {
+        const b = el('button', 'starter'); b.type = 'button';
+        b.append(el('b', '', L('s' + n + 't')), el('small', '', L('s' + n + 'd')));
+        b.onclick = () => {
+          const p = L('s' + n + 'p');
+          if (p === '__SCREEN__') openScreen();
+          else { $('box').value = p; fitBox(); sendMessage(); }
+        };
+        grid.append(b);
+      });
+      emp.append(grid);
+      box.append(emp);
+      renderStatusUI();
+      return;
+    }
+
+    currentMessages.forEach(m => {
+      const isUser = m.role === 'user';
+      const row = el('div', 'row ' + (isUser ? 'user' : 'agent'));
+      const who = el('div', 'who');
+      who.append(document.createTextNode(isUser ? L('you') : L('agent')));
+      if (!isUser && m.model) who.append(el('span', 'mbadge', m.model));
+      if (!isUser && m.effort) who.append(el('span', 'mbadge', m.effort));
+      row.append(who);
+
+      const b = el('div', 'bubble');
+      b.dir = 'auto';
+
+      const tools = Array.isArray(m.tool_events) ? m.tool_events : (Array.isArray(m.tool_calls) ? m.tool_calls : []);
+      if (!isUser && tools.length) {
+        const st = el('div', 'steps');
+        tools.slice(-6).forEach(tc => {
+          const it = el('div', 'steps-item');
+          it.append(document.createTextNode(tc.title || tc.label || tc.name || 'Tool'));
+          if (tc.status === 'done' || tc.status === 'completed') it.append(el('span', 'st-ok', '✓'));
+          st.append(it);
+        });
+        b.append(st);
+      }
+
+      if (isUser) {
+        b.textContent = m.content || '';
+      } else if (m.content) {
+        renderMarkdown(b, m.content);
+      } else if (m.status === 'streaming') {
+        const d = el('div', 'dots'); d.innerHTML = '<i></i><i></i><i></i>';
+        b.classList.add('typing');
+        b.append(d, el('small', '', L('working')));
+      }
+
+      const atts = Array.isArray(m.attachments) ? m.attachments : [];
+      if (atts.length) {
+        const ap = el('div', 'att-pills');
+        atts.forEach(a => ap.append(el('span', 'att-pill', '📎 ' + (a.name || a.filename || 'file'))));
+        b.append(ap);
+      }
+
+      row.append(b);
+      const infoParts = [];
+      const tokCount = (m.tokens && m.tokens.total_tokens) || m.total_tokens || 0;
+      if (tokCount) infoParts.push(Number(tokCount).toLocaleString() + ' tok');
+      const tm = fmtTime(m.created_at);
+      if (tm) infoParts.push(tm);
+      if (infoParts.length) row.append(el('div', 'time', infoParts.join(' · ')));
+      box.append(row);
+    });
+
+    if (nearBottom) box.scrollTop = box.scrollHeight;
+    renderStatusUI();
+  }
+
+  function renderConvs() {
+    const q = ($('convSearch').value || '').trim().toLowerCase();
+    const box = $('convs');
+    box.textContent = '';
+    const filtered = convs.filter(c => !q || String(c.title || '').toLowerCase().includes(q));
+    if (!filtered.length) {
+      box.append(el('div', 'sect', L('noConvs')));
+      return;
+    }
+    filtered.forEach(c => {
+      const b = el('button', 'conv' + (c.id === currentConvId ? ' cur' : ''));
+      b.type = 'button';
+      const sp = el('span', '', c.title || L('newConv')); sp.dir = 'auto';
+      b.append(sp, el('small', '', fmtTime(c.updated_at || c.created_at)));
+      b.onclick = () => { closeAll(); selectConversation(c.id); };
+      box.append(b);
+    });
+  }
+
+  async function refreshStatus() {
+    try {
+      const res = await api('GET', '/remote/api/status');
+      if (res && res.ok) {
+        statusData = res;
+        if (!selectedModel && res.default_model) selectedModel = res.default_model;
+        if (!selectedEffort && res.default_effort) selectedEffort = res.default_effort;
+        renderStatusUI();
+      }
+    } catch (e) {}
+  }
+
+  async function loadConversations(selectFirst) {
+    try {
+      const res = await api('GET', '/remote/api/conversations');
+      convs = (res && res.conversations) || [];
+      if (selectFirst && !currentConvId && convs.length) currentConvId = convs[0].id;
+      renderConvs();
+      if (currentConvId) await loadMessages(currentConvId);
+      else renderMessages();
+    } catch (e) {}
+  }
+
+  async function loadMessages(cid) {
+    if (!cid) return;
+    try {
+      const res = await api('GET', '/remote/api/conversations/' + encodeURIComponent(cid));
+      if (res && res.ok) {
+        currentConv = res.conversation || currentConv;
+        currentMessages = res.messages || [];
+        renderMessages();
+      }
+    } catch (e) {}
+  }
+
+  async function selectConversation(cid) {
+    currentConvId = cid;
+    msgSig = '';
+    renderConvs();
+    await loadMessages(cid);
+  }
+
+  window.newConversation = async function() {
+    try {
+      const res = await api('POST', '/remote/api/conversations', { title: L('newConv') });
+      if (res && res.conversation) {
+        currentConvId = res.conversation.id;
+        currentConv = res.conversation;
+        currentMessages = [];
+        msgSig = '';
+        await loadConversations(false);
+      }
+    } catch (e) {}
+  };
+
+  function renderAttachments() {
+    const box = $('attach');
+    box.textContent = '';
+    if (!pendingAttachments.length) { box.style.display = 'none'; return; }
+    box.style.display = 'flex';
+    pendingAttachments.forEach((a, idx) => {
+      const chip = el('div', 'att-chip');
+      if (a.preview) { const im = el('img'); im.src = a.preview; im.alt = ''; chip.append(im); }
+      chip.append(el('span', '', a.name || 'file'));
+      const x = el('button', '', '✕'); x.type = 'button';
+      x.onclick = () => { pendingAttachments.splice(idx, 1); renderAttachments(); };
+      chip.append(x);
+      box.append(chip);
+    });
+  }
+
+  window.pickFile = async function(file) {
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const res = await api('POST', '/remote/api/upload', fd);
+      if (res && res.ok && res.attachment) {
+        const att = Object.assign({}, res.attachment);
+        if (file.type && file.type.startsWith('image/')) att.preview = URL.createObjectURL(file);
+        pendingAttachments.push(att);
+        renderAttachments();
+        toast(L('uploaded'));
+      } else {
+        toast((res && res.error) || L('uploadFail'));
+      }
+    } catch (e) { toast(L('uploadFail')); }
+    $('fileInp').value = '';
+  };
+
+  window.toggleMic = async function() {
+    const btn = $('micBtn');
+    if (mediaRec && mediaRec.state === 'recording') {
+      mediaRec.stop();
+      return;
+    }
+    if (speechRec) { speechRec.stop(); return; }
+
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        voiceChunks = [];
+        const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
+        mediaRec = new MediaRecorder(stream, { mimeType: mime });
+        mediaRec.ondataavailable = ev => { if (ev.data && ev.data.size) voiceChunks.push(ev.data); };
+        mediaRec.onstop = async () => {
+          btn.classList.remove('rec');
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(voiceChunks, { type: mime });
+          voiceChunks = [];
+          mediaRec = null;
+          if (!blob.size) return;
+          const fd = new FormData();
+          fd.append('audio', blob, 'voice.webm');
+          fd.append('lang', LANG);
+          try {
+            const res = await api('POST', '/remote/api/voice', fd);
+            if (res && res.ok && res.text) {
+              const cur = $('box').value.trim();
+              $('box').value = (cur ? cur + ' ' : '') + res.text.trim();
+              fitBox();
+              toast(L('recDone'));
+            } else {
+              toast((res && res.error) || L('recFail'));
+            }
+          } catch (e) { toast(L('recFail')); }
+        };
+        mediaRec.start();
+        btn.classList.add('rec');
+        toast(L('recStart'));
+        return;
+      } catch (e) { /* fallback to SpeechRecognition */ }
+    }
+
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast(L('recFail')); return; }
+    speechRec = new SR();
+    speechRec.lang = LANG === 'ar' ? 'ar-EG' : 'en-US';
+    speechRec.interimResults = true;
+    const base = $('box').value ? $('box').value.trim() + ' ' : '';
+    speechRec.onresult = ev => {
+      let s = '';
+      for (const r of ev.results) s += r[0].transcript;
+      $('box').value = base + s;
+      fitBox();
+    };
+    speechRec.onend = () => { speechRec = null; btn.classList.remove('rec'); };
+    speechRec.start();
+    btn.classList.add('rec');
+    toast(L('recStart'));
+  };
+
+  function fitBox() {
+    const b = $('box');
+    b.style.height = 'auto';
+    b.style.height = Math.min(b.scrollHeight, 150) + 'px';
+  }
+  $('box').addEventListener('input', fitBox);
+  $('box').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+
+  window.sendMessage = async function(ev) {
+    if (ev) ev.preventDefault();
+    const txt = $('box').value.trim();
+    const atts = pendingAttachments.map(a => ({ id: a.id, name: a.name, path: a.path, mime_type: a.mime_type, size: a.size }));
+    if (!txt && !atts.length) return;
+    $('go').disabled = true;
+    $('box').value = '';
+    fitBox();
+    pendingAttachments = [];
+    renderAttachments();
+    try {
+      const res = await api('POST', '/remote/api/chat', {
+        conversation_id: currentConvId,
+        content: txt,
+        model: selectedModel || undefined,
+        effort: selectedEffort || undefined,
+        role: selectedRole || 'auto',
+        attachments: atts
+      });
+      if (res && res.error_code === 'policy_violation') {
+        const msgBox = $('msgs');
+        if (msgBox) {
+          const warn = document.createElement('div');
+          warn.style.cssText = 'margin:10px 0;padding:12px 14px;border-radius:12px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#fecaca;font-size:13px;line-height:1.6';
+          warn.dir = 'auto';
+          warn.textContent = '🛡️ ' + String(res.error || 'Request blocked by NenKore Trust & Safety policy.');
+          msgBox.appendChild(warn);
+          msgBox.scrollTop = msgBox.scrollHeight;
+        }
+        toast(String(res.error || 'Policy violation'));
+        return;
+      }
+      if (res && res.conversation_id) currentConvId = res.conversation_id;
+      await loadConversations(false);
+      startFastPoll();
+    } catch (e) {
+      const msgTxt = String(e.message || e);
+      const msgBox = $('msgs');
+      if (msgBox && (msgTxt.includes('مخالفة') || msgTxt.toLowerCase().includes('policy violation') || msgTxt.toLowerCase().includes('suspended'))) {
+        const warn = document.createElement('div');
+        warn.style.cssText = 'margin:10px 0;padding:12px 14px;border-radius:12px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#fecaca;font-size:13px;line-height:1.6';
+        warn.dir = 'auto';
+        warn.textContent = '🛡️ ' + msgTxt;
+        msgBox.appendChild(warn);
+        msgBox.scrollTop = msgBox.scrollHeight;
+      }
+      toast(msgTxt);
+    } finally {
+      $('go').disabled = false;
+    }
+  };
+
+  async function stopTurn() {
+    if (!currentConvId) return;
+    try {
+      await api('POST', '/remote/api/chat/stop', { conversation_id: currentConvId });
+      toast(L('stopped'));
+      await refreshStatus();
+      await loadMessages(currentConvId);
+    } catch (e) {}
+  }
+
+  function startFastPoll() {
+    clearInterval(pollTimer);
+    let ticks = 0;
+    pollTimer = setInterval(async () => {
+      ticks++;
+      await refreshStatus();
+      if (currentConvId) await loadMessages(currentConvId);
+      if (!isStreamingNow() && ticks >= 3) {
+        clearInterval(pollTimer);
+        pollTimer = setInterval(() => { refreshStatus(); if (currentConvId) loadMessages(currentConvId); }, 6000);
+      }
+      if (ticks >= 90) clearInterval(pollTimer);
+    }, 1200);
+  }
+
+  function getModelsForSelectedRole() {
+    const allModels = statusData.models || [
+      'Gemini Hydrogen', 'Gemini Neon', 'Gemini Carbon', 'Gemini Helium',
+      'Orchestrator (Neon)', 'Claude Sonnet', 'Claude Opus'
+    ];
+    const accs = statusData.accounts || [];
+    if (!selectedRole || selectedRole === 'auto') {
+      const counts = {};
+      let hasAny = false;
+      accs.forEach(a => {
+        if (Array.isArray(a.models) && a.models.length) {
+          hasAny = true;
+          a.models.forEach(m => { counts[m] = (counts[m] || 0) + 1; });
+        }
+      });
+      if (!hasAny) return allModels;
+      const union = allModels.filter(m => counts[m] > 0);
+      Object.keys(counts).forEach(m => { if (!union.includes(m)) union.push(m); });
+      return union.length ? union : allModels;
+    }
+    const acc = accs.find(a => a.role === selectedRole);
+    if (acc && Array.isArray(acc.models) && acc.models.length) return acc.models;
+    return allModels;
+  }
+
+  function renderModelList() {
+    const models = getModelsForSelectedRole();
+    if (models.length && selectedModel && !models.includes(selectedModel)) {
+      selectedModel = models[0];
+      try { localStorage.setItem('nkMobModel', selectedModel); } catch (e) {}
+      renderStatusUI();
+    }
+    const mlist = $('mlist'); mlist.textContent = '';
+    models.forEach(m => {
+      const name = typeof m === 'string' ? m : (m.name || m.id || '');
+      const b = el('button', 'model-item' + (name === selectedModel ? ' on' : ''));
+      b.type = 'button';
+      b.append(el('span', '', name), el('small', '', name === selectedModel ? '✓' : ''));
+      b.onclick = () => {
+        selectedModel = name;
+        try { localStorage.setItem('nkMobModel', name); } catch (e) {}
+        renderStatusUI();
+        closeAll();
+      };
+      mlist.append(b);
+    });
+  }
+
+  /* Model & Thinking Picker Sheet */
+  window.openModels = async function() {
+    await refreshStatus();
+    const efforts = ['Low', 'Medium', 'High', 'XHigh'];
+    const seg = $('effortSeg'); seg.textContent = '';
+    efforts.forEach(ef => {
+      const b = el('button', ef === selectedEffort ? 'on' : '', ef);
+      b.type = 'button';
+      b.onclick = () => {
+        selectedEffort = ef;
+        try { localStorage.setItem('nkMobEffort', ef); } catch (e) {}
+        renderStatusUI();
+        openModels();
+      };
+      seg.append(b);
+    });
+
+    const roleSel = $('roleSel'); roleSel.textContent = '';
+    const autoOpt = el('option', '', L('autoRole')); autoOpt.value = 'auto'; roleSel.append(autoOpt);
+    (statusData.accounts || []).forEach(a => {
+      const opt = el('option', '', `@${a.role} · ${a.email || a.status || ''}`);
+      opt.value = a.role;
+      roleSel.append(opt);
+    });
+    roleSel.value = selectedRole || 'auto';
+    roleSel.onchange = () => {
+      selectedRole = roleSel.value;
+      try { localStorage.setItem('nkMobRole', selectedRole); } catch (e) {}
+      renderModelList();
+    };
+
+    renderModelList();
+    openSheet('modelSheet');
+  };
+
+  /* Team & Accounts Quotas Sheet */
+  window.openTeam = async function() {
+    await refreshStatus();
+    const kpis = statusData.kpis || {};
+    const kbox = $('teamKpis'); kbox.textContent = '';
+    [
+      [L('activeAccs'), `${kpis.connected_accounts || 0}/${kpis.total_accounts || 0}`],
+      [L('avgQuota'), kpis.avg_gemini_weekly != null ? `${Math.round(kpis.avg_gemini_weekly)}%` : '—'],
+      [L('queueJobs'), String(((statusData.worker_queue || {}).active_count) || 0)]
+    ].forEach(([lbl, val]) => {
+      const k = el('div', 'kpi'); k.append(el('small', '', lbl), el('strong', '', val)); kbox.append(k);
+    });
+
+    const abox = $('teamAccounts'); abox.textContent = '';
+    const accs = statusData.accounts || [];
+    accs.forEach(a => {
+      const c = el('div', 'acc-card');
+      const top = el('div', 'acc-top');
+      const roleB = el('b', '');
+      const roleTag = el('span', '', `@${a.role}`);
+      roleTag.dir = 'ltr'; roleTag.style.unicodeBidi = 'isolate';
+      roleB.append(roleTag, document.createTextNode(` · ${a.tier || 'Free'}`));
+      const mailSpan = el('span', '', a.email || a.status || '');
+      mailSpan.dir = 'ltr';
+      top.append(roleB, mailSpan);
+      c.append(top);
+      const gw = a.gemini_weekly != null ? Number(a.gemini_weekly) : null;
+      const cw = a.claude_weekly != null ? Number(a.claude_weekly) : null;
+      if (gw != null) {
+        const bw = el('div', 'bar-wrap');
+        const bar = el('div', 'bar'), fill = el('i', gw < 25 ? 'low' : gw < 55 ? 'mid' : '');
+        fill.style.width = Math.max(0, Math.min(100, gw)) + '%';
+        bar.append(fill);
+        bw.append(el('span', '', 'Gemini'), bar, el('strong', '', `${Math.round(gw)}%`));
+        c.append(bw);
+      }
+      if (cw != null) {
+        const bw = el('div', 'bar-wrap');
+        const bar = el('div', 'bar'), fill = el('i', cw < 25 ? 'low' : cw < 55 ? 'mid' : '');
+        fill.style.width = Math.max(0, Math.min(100, cw)) + '%';
+        bar.append(fill);
+        bw.append(el('span', '', 'Claude'), bar, el('strong', '', `${Math.round(cw)}%`));
+        c.append(bw);
+      }
+      abox.append(c);
+    });
+
+    const jbox = $('teamJobs'); jbox.textContent = '';
+    const jobs = ((statusData.worker_queue || {}).jobs) || [];
+    if (!jobs.length) {
+      jbox.append(el('div', 'sect', L('noJobs')));
+    } else {
+      jobs.slice(0, 8).forEach(j => {
+        const c = el('div', 'acc-card');
+        const top = el('div', 'acc-top');
+        const jb = el('b', '', `@${j.role}`); jb.dir = 'ltr'; jb.style.unicodeBidi = 'isolate';
+        top.append(jb, el('span', '', j.status || ''));
+        const desc = el('div', '', (j.task || '').slice(0, 110));
+        desc.dir = 'auto'; desc.style.cssText = 'font-size:12.5px;color:var(--mute)';
+        c.append(top, desc);
+        jbox.append(c);
+      });
+    }
+    openSheet('teamSheet');
+  };
+
+  /* Password Change */
+  window.savePassword = async function() {
+    const msg = $('pwMsg');
+    if ($('newpw').value !== $('newpw2').value) {
+      msg.style.color = 'var(--bad)'; msg.textContent = L('pwMismatch'); return;
+    }
+    try {
+      const res = await api('POST', '/remote/api/password', {
+        old_password: $('oldpw').value,
+        new_password: $('newpw').value
+      });
+      msg.style.color = res.ok ? 'var(--ok)' : 'var(--bad)';
+      msg.textContent = res.ok ? '✓' : (res.error || 'Error');
+      if (res.ok) {
+        $('oldpw').value = $('newpw').value = $('newpw2').value = '';
+        setTimeout(() => { closeAll(); msg.textContent = ''; }, 900);
+      }
+    } catch (e) { msg.style.color = 'var(--bad)'; msg.textContent = String(e.message || e); }
+  };
+
+  /* Fullscreen Live Computer Screen */
+  function drawScrPresets() {
+    const box = $('scrSpd'); box.textContent = '';
+    Object.entries(SCR_PRESETS).forEach(([k, p]) => {
+      const b = el('button', 'scr-btn' + (k === scrSpd ? ' on' : ''), L(p.k));
+      b.type = 'button';
+      b.onclick = () => { scrSpd = k; try { localStorage.setItem('nkScrSpd', k); } catch (e) {} drawScrPresets(); resumeScreen(); };
+      box.append(b);
+    });
+  }
+
+  function tickScreen() {
+    clearTimeout(scrTimer);
+    if (!scrRunning || scrPaused) return;
+    if (Date.now() - scrLastAct >= 60000) {
+      scrPaused = true;
+      $('scrPauseBar').classList.add('show');
+      return;
+    }
+    const p = SCR_PRESETS[scrSpd];
+    const url = `/remote/api/screen.jpg?w=${p.w}&q=${p.q}&t=${Date.now()}`;
+    const loader = new Image();
+    loader.onload = () => {
+      $('scrImg').src = url;
+      $('scrMsg').style.display = 'none';
+      if (scrRunning && !scrPaused) scrTimer = setTimeout(tickScreen, p.ms);
+    };
+    loader.onerror = () => {
+      $('scrMsg').style.display = 'block';
+      $('scrMsg').textContent = LANG === 'ar' ? 'البث غير متاح حالياً' : 'Live screen unavailable';
+      if (scrRunning && !scrPaused) scrTimer = setTimeout(tickScreen, Math.max(2000, p.ms));
+    };
+    loader.src = url;
+  }
+
+  window.openScreen = function() {
+    $('screenModal').classList.add('show');
+    drawScrPresets();
+    scrRunning = true; scrPaused = false; scrLastAct = Date.now();
+    $('scrPauseBar').classList.remove('show');
+    $('scrMsg').style.display = 'block';
+    tickScreen();
+  };
+  window.closeScreen = function() {
+    scrRunning = false; clearTimeout(scrTimer);
+    $('screenModal').classList.remove('show');
+  };
+  window.resumeScreen = function() {
+    scrPaused = false; scrLastAct = Date.now();
+    $('scrPauseBar').classList.remove('show');
+    tickScreen();
+  };
+
+  $('scrImg').onclick = async function(ev) {
+    scrLastAct = Date.now();
+    if (!$('scrTapChk').checked) return;
+    const r = ev.currentTarget.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    try {
+      const res = await api('POST', '/remote/api/screen/input', {
+        action: 'click', x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height
+      });
+      if (!res.ok && res.error) toast(res.error);
+      else setTimeout(tickScreen, 160);
+    } catch (e) {}
+  };
+
+  window.sendScreenText = async function() {
+    const inp = $('scrText'); const t = inp.value; if (!t) return;
+    inp.value = ''; scrLastAct = Date.now();
+    try {
+      const res = await api('POST', '/remote/api/screen/input', { action: 'type', text: t });
+      if (!res.ok && res.error) toast(res.error);
+    } catch (e) {}
+  };
+
+  window.sendScreenKey = async function(key) {
+    scrLastAct = Date.now();
+    try {
+      const res = await api('POST', '/remote/api/screen/input', { action: 'key', key });
+      if (!res.ok && res.error) toast(res.error);
+    } catch (e) {}
+  };
+
+  window.doLogout = async function() {
+    try { await api('POST', '/remote/api/logout', {}); } catch (e) {}
+    location.href = '/remote/login';
+  };
+
+  applyLang();
+  refreshStatus();
+  loadConversations(true);
+  pollTimer = setInterval(() => { refreshStatus(); if (currentConvId) loadMessages(currentConvId); }, 6000);
+  if (location.hash === '#screen') openScreen();
+})();
+</script>
+</body>
+</html>

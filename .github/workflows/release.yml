@@ -1,0 +1,84 @@
+name: Build & Publish Cross-Platform Releases
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package-and-release:
+    name: Build Linux · Windows · macOS Archives
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build 3 OS Archives + SHA256SUMS.txt
+        run: |
+          python - <<'PY'
+          import hashlib, os, shutil, tarfile, tempfile, zipfile
+          from pathlib import Path
+
+          tag = os.environ.get("GITHUB_REF_NAME", "v2.6.0")
+          if not tag.startswith("v"):
+              tag = "v2.6.0"
+          dist = Path("dist_release")
+          dist.mkdir(exist_ok=True)
+          root = Path(".")
+          ignore = shutil.ignore_patterns("__pycache__", "*.pyc", ".git", ".github", "dist_release", ".ruff_cache")
+
+          def stage(dest: Path):
+              shutil.copytree(root / "src", dest / "src", ignore=ignore)
+              shutil.copytree(root / "docs", dest / "docs", ignore=ignore)
+              for f in ("pyproject.toml", "README.md", "LICENSE"):
+                  shutil.copy2(root / f, dest / f)
+
+          with tempfile.TemporaryDirectory() as td:
+              t = Path(td)
+              # Linux
+              lin = t / "lin" / f"nenkore-{tag}"
+              lin.mkdir(parents=True)
+              stage(lin)
+              shutil.copy2(root / "install.sh", lin / "install.sh")
+              lin_out = dist / f"nenkore-{tag}-linux.tar.gz"
+              with tarfile.open(lin_out, "w:gz") as tf:
+                  tf.add(lin, arcname=f"nenkore-{tag}")
+
+              # Windows
+              win = t / "win" / f"nenkore-{tag}"
+              win.mkdir(parents=True)
+              stage(win)
+              shutil.copy2(root / "install.ps1", win / "install.ps1")
+              win_out = dist / f"nenkore-{tag}-windows.zip"
+              with zipfile.ZipFile(win_out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                  for p in sorted(win.rglob("*")):
+                      if p.is_file():
+                          zf.write(p, arcname=str(p.relative_to(t / "win")))
+
+              # macOS
+              mac = t / "mac" / f"nenkore-{tag}"
+              mac.mkdir(parents=True)
+              stage(mac)
+              shutil.copy2(root / "install-mac.sh", mac / "install-mac.sh")
+              mac_out = dist / f"nenkore-{tag}-macos.tar.gz"
+              with tarfile.open(mac_out, "w:gz") as tf:
+                  tf.add(mac, arcname=f"nenkore-{tag}")
+
+          lines = []
+          for name in (f"nenkore-{tag}-linux.tar.gz", f"nenkore-{tag}-windows.zip", f"nenkore-{tag}-macos.tar.gz"):
+              h = hashlib.sha256((dist / name).read_bytes()).hexdigest()
+              lines.append(f"{h}  {name}")
+          (dist / "SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print("\n".join(lines))
+          PY
+      - name: Upload Release Assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist_release/*
+          generate_release_notes: true

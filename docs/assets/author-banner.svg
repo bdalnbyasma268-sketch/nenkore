@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 260" width="1280" height="260" role="img" aria-label="Created by يوسف التوني — Yusef Altony">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050812"/>
+      <stop offset="50%" stop-color="#0c1428"/>
+      <stop offset="100%" stop-color="#130b29"/>
+    </linearGradient>
+    <linearGradient id="nameGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#a78bfa"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="frameGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="#8b5cf6" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0.7"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="260" rx="24" fill="url(#cardBg)"/>
+  <rect x="2" y="2" width="1276" height="256" rx="22" fill="none" stroke="url(#frameGrad)" stroke-width="2.5"/>
+
+  <text x="640" y="54" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-size="16" font-weight="800" letter-spacing="4" fill="#94a3b8">CREATED &amp; ENGINEERED BY · صُمّم وطُوّر بواسطة</text>
+  <text x="640" y="156" text-anchor="middle" font-family="IBM Plex Sans Arabic, Cairo, Tahoma, Segoe UI, sans-serif" font-size="94" font-weight="900" fill="url(#nameGrad)">يوسف التوني</text>
+  <text x="640" y="216" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-size="30" font-weight="900" letter-spacing="6" fill="#f8fafc">YUSEF ALTONY</text>
+</svg>

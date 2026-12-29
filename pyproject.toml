@@ -1,0 +1,86 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nenkore"
+version = "2.6.0"
+description = "Open-source multi-agent AI desktop command studio with Chrome profile onboarding, honest multi-account quotas, voice STT, file uploads, and LAN mobile companion."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Yusef Altony (يوسف التوني)" }]
+keywords = [
+    "nenkore",
+    "ai-agents",
+    "multi-agent",
+    "desktop-app",
+    "aiohttp",
+    "websocket",
+    "orchestration",
+    "chrome",
+    "linux",
+    "windows",
+    "macos",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Web Environment",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS :: MacOS X",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "aiohttp>=3.9",
+    "websockets>=10",
+]
+
+[project.urls]
+Homepage = "https://github.com/bdalnbyasma268-sketch/nenkore"
+Repository = "https://github.com/bdalnbyasma268-sketch/nenkore"
+Issues = "https://github.com/bdalnbyasma268-sketch/nenkore/issues"
+Releases = "https://github.com/bdalnbyasma268-sketch/nenkore/releases"
+
+[project.optional-dependencies]
+voice = [
+    "faster-whisper>=1.0",
+]
+legacy-qt = [
+    "PyQt5>=5.15",
+]
+highlight = [
+    "Pygments>=2.15",
+]
+dev = [
+    "ruff>=0.4",
+]
+
+[project.scripts]
+nenkore = "tonytak_cc.__main__:main"
+tonytak-cc = "tonytak_cc.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+tonytak_cc = [
+    "resources/*.svg",
+    "web/static/index.html",
+    "web/static/css/*.css",
+    "web/static/js/*.js",
+    "web/static/assets/*",
+    "web/static/remote/*",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP"]

@@ -1,0 +1,52 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Packaging & distribution
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Linters, typecheckers & test artifacts
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local databases, logs, locks & runtime state
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite*
+team_bus.db*
+accounts_report.json
+models.conf
+settings.json
+group_chat.log
+*.log
+*.lock
+*.meta
+
+# Local backups (kept untracked to avoid leaking emails or local logs)
+legacy_app/
+legacy_reference/
+
+# Editors & OS files
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.swo
+*~

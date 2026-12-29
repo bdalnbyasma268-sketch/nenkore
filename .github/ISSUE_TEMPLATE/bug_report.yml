@@ -1,0 +1,35 @@
+name: Bug Report
+description: Report a crash, UI glitch, or installer issue on Linux, Windows, or macOS
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Linux (Ubuntu / Debian / Mint / Arch / Fedora)
+        - Windows 10 / 11
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: NenKore & Python Version
+      placeholder: "e.g. NenKore v2.6.0, Python 3.12"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and exact steps to reproduce.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs (make sure no tokens/emails are included)
+      render: shell
