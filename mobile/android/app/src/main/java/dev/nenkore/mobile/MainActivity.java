@@ -7,11 +7,16 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Message;
+import android.view.Gravity;
+import android.view.View;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.webkit.SslErrorHandler;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -19,7 +24,11 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -36,8 +45,29 @@ public class MainActivity extends AppCompatActivity {
 
     private WebView webView;
     private SwipeRefreshLayout swipeRefresh;
+    private ProgressBar topProgress;
+    private LinearLayout errorOverlay;
+    private TextView errorMsg;
     private ValueCallback<Uri[]> filePathCallback;
     private PermissionRequest pendingWebPermission;
+    private String lastUrl = "";
+
+    public class NativeBridge {
+        @JavascriptInterface
+        public void openInBrowser(String url) {
+            if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
+                return;
+            }
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    startActivity(intent);
+                } catch (Exception ignored) {
+                    Toast.makeText(MainActivity.this, "No browser found", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -61,19 +91,121 @@ public class MainActivity extends AppCompatActivity {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
         ));
-        swipeRefresh.setOnRefreshListener(() -> webView.reload());
+        swipeRefresh.setOnRefreshListener(() -> {
+            hideError();
+            webView.reload();
+        });
 
         root.addView(swipeRefresh, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
         ));
+
+        // Top horizontal progress bar so the screen NEVER looks frozen/blank
+        topProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        topProgress.setMax(100);
+        topProgress.setVisibility(View.VISIBLE);
+        FrameLayout.LayoutParams pbLp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                10
+        );
+        pbLp.gravity = Gravity.TOP;
+        root.addView(topProgress, pbLp);
+
+        // Native visible error overlay (prevents silent black screen on network/SSL error)
+        errorOverlay = buildErrorOverlay();
+        errorOverlay.setVisibility(View.GONE);
+        root.addView(errorOverlay, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+
         setContentView(root);
+
+        String targetUrl = BuildConfig.START_URL;
+        Intent launch = getIntent();
+        if (launch != null && launch.getData() != null) {
+            String scheme = launch.getData().getScheme();
+            if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
+                targetUrl = launch.getData().toString();
+            }
+        }
+        lastUrl = targetUrl;
 
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
         } else {
-            webView.loadUrl(BuildConfig.START_URL);
+            webView.loadUrl(targetUrl);
         }
+    }
+
+    private LinearLayout buildErrorOverlay() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(64, 64, 64, 64);
+        box.setBackgroundColor(Color.parseColor("#04060b"));
+
+        TextView title = new TextView(this);
+        title.setText("تعذّر تحميل الصفحة — Check Connection");
+        title.setTextColor(Color.parseColor("#f1f5f9"));
+        title.setTextSize(18f);
+        title.setGravity(Gravity.CENTER);
+        box.addView(title);
+
+        errorMsg = new TextView(this);
+        errorMsg.setText("تأكد من اتصال الإنترنت أو اضغط إعادة المحاولة.");
+        errorMsg.setTextColor(Color.parseColor("#94a3b8"));
+        errorMsg.setTextSize(14f);
+        errorMsg.setGravity(Gravity.CENTER);
+        errorMsg.setPadding(0, 24, 0, 40);
+        box.addView(errorMsg);
+
+        Button retry = new Button(this);
+        retry.setText("↻ إعادة المحاولة / Retry");
+        retry.setTextColor(Color.WHITE);
+        retry.setBackgroundColor(Color.parseColor("#2563eb"));
+        retry.setOnClickListener(v -> {
+            hideError();
+            webView.loadUrl(lastUrl.isEmpty() ? BuildConfig.START_URL : lastUrl);
+        });
+        box.addView(retry);
+
+        Button openExt = new Button(this);
+        openExt.setText("🌐 فتح في متصفح Chrome");
+        openExt.setTextColor(Color.parseColor("#e2e8f0"));
+        openExt.setBackgroundColor(Color.parseColor("#1e293b"));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        lp.topMargin = 24;
+        openExt.setLayoutParams(lp);
+        openExt.setOnClickListener(v -> {
+            String u = lastUrl.isEmpty() ? BuildConfig.START_URL : lastUrl;
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)));
+            } catch (Exception ignored) {
+            }
+        });
+        box.addView(openExt);
+
+        return box;
+    }
+
+    private void showError(String detail) {
+        runOnUiThread(() -> {
+            swipeRefresh.setRefreshing(false);
+            topProgress.setVisibility(View.GONE);
+            if (detail != null && !detail.isEmpty()) {
+                errorMsg.setText(detail);
+            }
+            errorOverlay.setVisibility(View.VISIBLE);
+        });
+    }
+
+    private void hideError() {
+        runOnUiThread(() -> errorOverlay.setVisibility(View.GONE));
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -85,7 +217,7 @@ public class MainActivity extends AppCompatActivity {
         ws.setAllowFileAccess(true);
         ws.setAllowContentAccess(true);
         ws.setMediaPlaybackRequiresUserGesture(false);
-        ws.setSupportMultipleWindows(true);
+        ws.setSupportMultipleWindows(false); // Redirect OAuth cleanly in same view so popups never go black
         ws.setJavaScriptCanOpenWindowsAutomatically(true);
         ws.setLoadWithOverviewMode(true);
         ws.setUseWideViewPort(true);
@@ -97,18 +229,22 @@ public class MainActivity extends AppCompatActivity {
         }
         CookieManager.getInstance().setAcceptCookie(true);
 
-        // Strip "; wv" token so Google OAuth / Firebase Auth works smoothly inside the app shell
+        // Clean WebView marker so Google OAuth allows sign-in smoothly
         String ua = ws.getUserAgentString();
         if (ua != null) {
             ua = ua.replace("; wv", "").replace("Version/4.0 ", "");
             ws.setUserAgentString(ua);
         }
 
+        wv.addJavascriptInterface(new NativeBridge(), "NenKoreAndroid");
+
         wv.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
+                lastUrl = url != null ? url : lastUrl;
                 swipeRefresh.setRefreshing(false);
+                topProgress.setVisibility(View.GONE);
             }
 
             @Override
@@ -127,12 +263,29 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && request.isForMainFrame()) {
-                    swipeRefresh.setRefreshing(false);
+                    CharSequence desc = error != null ? error.getDescription() : "";
+                    showError("تعذّر الاتصال بالخادم:\n" + desc);
                 }
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                handler.cancel();
+                showError("تعذّر التحقق من شهادة الأمان (SSL).\nتأكد من صحة التاريخ والوقت على هاتفك.");
             }
         });
 
         wv.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView view, int newProgress) {
+                if (newProgress >= 100) {
+                    topProgress.setVisibility(View.GONE);
+                } else {
+                    topProgress.setVisibility(View.VISIBLE);
+                    topProgress.setProgress(newProgress);
+                }
+            }
+
             @Override
             public boolean onShowFileChooser(
                     WebView webView,
@@ -189,29 +342,14 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
-                // Handle Google Sign-In popup windows inline inside the app
-                WebView.HitTestResult result = view.getHitTestResult();
-                if (result != null && result.getExtra() != null) {
-                    String extra = result.getExtra();
+                WebView.HitTestResult hit = view.getHitTestResult();
+                if (hit != null && hit.getExtra() != null) {
+                    String extra = hit.getExtra();
                     if (extra.startsWith("http://") || extra.startsWith("https://")) {
                         view.loadUrl(extra);
-                        return false;
                     }
                 }
-                WebView temp = new WebView(view.getContext());
-                temp.setWebViewClient(new WebViewClient() {
-                    @Override
-                    public boolean shouldOverrideUrlLoading(WebView v, String url) {
-                        if (url != null) {
-                            view.loadUrl(url);
-                        }
-                        return true;
-                    }
-                });
-                WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
-                transport.setWebView(temp);
-                resultMsg.sendToTarget();
-                return true;
+                return false;
             }
         });
     }
@@ -221,7 +359,7 @@ public class MainActivity extends AppCompatActivity {
         String scheme = uri.getScheme();
         if (scheme == null) return false;
         if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme) || "file".equalsIgnoreCase(scheme)) {
-            return false; // Keep navigation inside the NenKore app shell
+            return false;
         }
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, uri);
@@ -288,6 +426,10 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
+        if (errorOverlay != null && errorOverlay.getVisibility() == View.VISIBLE) {
+            hideError();
+            return;
+        }
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
