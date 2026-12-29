@@ -77,7 +77,7 @@ Comment=Open-Core Multi-Agent AI Command Studio by Yusef Altony
 Exec=${BIN_DIR}/nenkore
 Icon=${ICON_DST}
 Terminal=false
-Categories=Development;Utility;
+Categories=Development;
 StartupWMClass=NenKore
 "
 printf '%s' "${DESKTOP_ENTRY}" > "${APP_DIR}/nenkore.desktop"

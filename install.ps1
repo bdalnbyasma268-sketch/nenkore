@@ -29,8 +29,15 @@ try {
     Write-Host "[1/4] Downloading $Archive from GitHub Releases..."
     Invoke-WebRequest -Uri "$BaseUrl/$Archive" -OutFile $ZipPath -UseBasicParsing
 
+    $HasSums = $false
     try {
         Invoke-WebRequest -Uri "$BaseUrl/SHA256SUMS.txt" -OutFile $SumsPath -UseBasicParsing
+        $HasSums = $true
+    } catch {
+        Write-Host "[2/4] Checksum file unavailable, skipping verification." -ForegroundColor Yellow
+    }
+
+    if ($HasSums) {
         Write-Host "[2/4] Verifying SHA-256 checksum..."
         $Expected = (Get-Content $SumsPath | Where-Object { $_ -match [regex]::Escape($Archive) } | Select-Object -First 1) -split "\s+" | Select-Object -First 1
         if ($Expected) {
@@ -40,8 +47,6 @@ try {
             }
             Write-Host "      SHA-256 verified OK ($($Actual.Substring(0,16))...)" -ForegroundColor Green
         }
-    } catch {
-        Write-Host "[2/4] Checksum verification skipped: $_" -ForegroundColor Yellow
     }
 
     Write-Host "[3/4] Extracting into $InstallRoot..."
