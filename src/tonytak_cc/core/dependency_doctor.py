@@ -724,9 +724,15 @@ def run_cli_doctor(*, as_json: bool = False, interactive: bool = False) -> int:
     """CLI entrypoint for `nenkore --doctor`."""
     import json
 
+    if hasattr(sys.stdout, "reconfigure"):
+        try:
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
     report = scan_dependencies()
     if as_json:
-        print(json.dumps(report, ensure_ascii=False, indent=2))
+        print(json.dumps(report, ensure_ascii=True, indent=2))
         return 0 if not report["needs_attention"] else 2
 
     print(f"=== NenKore Smart Dependency Doctor ({report['os_family']} · {report['arch']}) ===")

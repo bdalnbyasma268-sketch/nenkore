@@ -107,12 +107,15 @@ Section "Install"
   FileOpen $0 "$INSTDIR\nenkore.cmd" w
   FileWrite $0 '@echo off$\r$\n'
   FileWrite $0 'setlocal$\r$\n'
+  FileWrite $0 'set PYTHONUTF8=1$\r$\n'
   FileWrite $0 '"%~dp0python\python.exe" -m tonytak_cc %*$\r$\n'
   FileClose $0
 
   ; Interactive Doctor shortcut wrapper
   FileOpen $1 "$INSTDIR\nenkore-doctor.cmd" w
   FileWrite $1 '@echo off$\r$\n'
+  FileWrite $1 'chcp 65001 >nul$\r$\n'
+  FileWrite $1 'set PYTHONUTF8=1$\r$\n'
   FileWrite $1 'title NenKore Smart Dependency Doctor$\r$\n'
   FileWrite $1 '"%~dp0python\python.exe" -m tonytak_cc --doctor --interactive$\r$\n'
   FileWrite $1 'pause$\r$\n'
