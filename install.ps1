@@ -56,8 +56,7 @@ try {
     if (-not (Test-Path $VenvPy)) {
         & $PyCmd.Source -m venv $VenvDir
     }
-    & $VenvPy -m pip install --quiet --upgrade pip
-    & $VenvPy -m pip install --quiet "aiohttp>=3.9" "websockets>=10" "qrcode>=7.4"
+    & $VenvPy -m pip install --quiet --disable-pip-version-check "aiohttp>=3.9" "websockets>=10" "qrcode>=7.4"
 
     $LauncherBat = Join-Path $InstallRoot "NenKore.bat"
     @"
