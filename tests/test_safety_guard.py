@@ -112,7 +112,7 @@ class TestSafetyGuardCore(unittest.TestCase):
 
 class TestSafetyServerEnforcement(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory()
+        self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         root = Path(self._tmp.name)
         settings = AppSettings(
             profiles_dir=root / "profiles",
@@ -134,6 +134,7 @@ class TestSafetyServerEnforcement(unittest.IsolatedAsyncioTestCase):
 
     async def asyncTearDown(self) -> None:
         await self.client.close()
+        await self.server.shutdown()
         self._tmp.cleanup()
 
     async def test_chat_team_and_worker_endpoints_block_violations_with_403(self) -> None:

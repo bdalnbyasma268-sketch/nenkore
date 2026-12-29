@@ -272,7 +272,7 @@ class TestCoreUnits(unittest.TestCase):
 
 class TestRemoteAuthVoiceServer(AioHTTPTestCase):
     async def get_application(self) -> aiohttp.web.Application:
-        self._tmpdir = tempfile.TemporaryDirectory()
+        self._tmpdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         root = Path(self._tmpdir.name)
         settings = AppSettings(
             profiles_dir=root / "profiles",

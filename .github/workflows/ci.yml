@@ -97,24 +97,27 @@ jobs:
           from pathlib import Path
           import aiohttp
           from tonytak_cc.core.interfaces import AppSettings
-          from tonytak_cc.web.server import WebServer
+          from tonytak_cc.web.server import SESSION_HEADER, WebServer
 
           async def smoke():
-              with tempfile.TemporaryDirectory() as td:
+              with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
                   root = Path(td)
                   s = AppSettings(profiles_dir=root/'p', config_dir=root/'c', data_dir=root/'d', chrome_config_dir=root/'ch')
                   srv = WebServer(settings=s, settings_path=root/'c'/'settings.json', session_token='ci-tok', enable_background_poll=False, enable_warmup=False, enable_persistent_sessions=False)
                   port = await srv.start(port=0)
-                  async with aiohttp.ClientSession() as sess:
-                      async with sess.get(f'http://127.0.0.1:{port}/?token=ci-tok') as r:
-                          assert r.status == 200, f'Expected 200, got {r.status}'
-                      async with sess.get(f'http://127.0.0.1:{port}/api/bootstrap', headers={'X-Session-Token': 'ci-tok'}) as r:
-                          assert r.status == 200
-                          data = await r.json()
-                          assert data['auth']['open_core'] is True
-                          assert data['auth']['gate_required'] is False
-                          print('SMOKE_OK', data['version'], 'open_core=True')
-                  await srv.shutdown()
+                  try:
+                      jar = aiohttp.CookieJar(unsafe=True)
+                      async with aiohttp.ClientSession(cookie_jar=jar) as sess:
+                          async with sess.get(f'http://127.0.0.1:{port}/?token=ci-tok') as r:
+                              assert r.status == 200, f'Expected 200, got {r.status}'
+                          async with sess.get(f'http://127.0.0.1:{port}/api/bootstrap', headers={SESSION_HEADER: 'ci-tok'}) as r:
+                              assert r.status == 200, f'Expected 200, got {r.status}'
+                              data = await r.json()
+                              assert data['auth']['open_core'] is True
+                              assert data['auth']['gate_required'] is False
+                              print('SMOKE_OK', data['version'], 'open_core=True')
+                  finally:
+                      await srv.shutdown()
 
           asyncio.run(smoke())
           "
