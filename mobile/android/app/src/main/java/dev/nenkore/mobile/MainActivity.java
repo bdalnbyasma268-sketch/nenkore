@@ -37,11 +37,23 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
+import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.tasks.Task;
+
+import org.json.JSONObject;
+
 public class MainActivity extends AppCompatActivity {
 
     private static final int FILE_CHOOSER_REQ = 1001;
     private static final int AUDIO_PERM_REQ = 1002;
     private static final int NOTIF_PERM_REQ = 1003;
+    private static final int GOOGLE_SIGNIN_REQ = 1004;
+
+    private GoogleSignInClient googleSignInClient;
 
     private WebView webView;
     private SwipeRefreshLayout swipeRefresh;
@@ -53,6 +65,25 @@ public class MainActivity extends AppCompatActivity {
     private String lastUrl = "";
 
     public class NativeBridge {
+        @JavascriptInterface
+        public boolean hasNativeGoogle() {
+            return BuildConfig.GOOGLE_WEB_CLIENT_ID != null && !BuildConfig.GOOGLE_WEB_CLIENT_ID.isEmpty();
+        }
+
+        @JavascriptInterface
+        public void signInWithGoogle() {
+            runOnUiThread(() -> startNativeGoogleSignIn());
+        }
+
+        @JavascriptInterface
+        public void signOutGoogle() {
+            runOnUiThread(() -> {
+                if (googleSignInClient != null) {
+                    googleSignInClient.signOut();
+                }
+            });
+        }
+
         @JavascriptInterface
         public void openInBrowser(String url) {
             if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
@@ -67,6 +98,44 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
         }
+    }
+
+    private void startNativeGoogleSignIn() {
+        String webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID;
+        if (webClientId == null || webClientId.isEmpty()) {
+            deliverJsError("Native Google Sign-In is not configured with a Web Client ID yet.");
+            return;
+        }
+        try {
+            GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                    .requestIdToken(webClientId)
+                    .requestEmail()
+                    .build();
+            googleSignInClient = GoogleSignIn.getClient(this, gso);
+            googleSignInClient.signOut().addOnCompleteListener(this, t -> {
+                startActivityForResult(googleSignInClient.getSignInIntent(), GOOGLE_SIGNIN_REQ);
+            });
+        } catch (Exception e) {
+            deliverJsError("Google Play Services error: " + e.getMessage());
+        }
+    }
+
+    private void deliverJsToken(String idToken) {
+        String quoted = JSONObject.quote(idToken);
+        runOnUiThread(() -> {
+            if (webView != null) {
+                webView.evaluateJavascript("window.__nkOnNativeGoogleToken && window.__nkOnNativeGoogleToken(" + quoted + ");", null);
+            }
+        });
+    }
+
+    private void deliverJsError(String msg) {
+        String quoted = JSONObject.quote(msg == null ? "Sign-in cancelled" : msg);
+        runOnUiThread(() -> {
+            if (webView != null) {
+                webView.evaluateJavascript("window.__nkOnNativeGoogleError && window.__nkOnNativeGoogleError(" + quoted + ");", null);
+            }
+        });
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -385,6 +454,21 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == GOOGLE_SIGNIN_REQ) {
+            Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(data);
+            try {
+                GoogleSignInAccount account = task.getResult(ApiException.class);
+                String idToken = account != null ? account.getIdToken() : null;
+                if (idToken != null && !idToken.isEmpty()) {
+                    deliverJsToken(idToken);
+                } else {
+                    deliverJsError("Google did not return an ID token. Check SHA-1 & Web Client ID in Firebase Console.");
+                }
+            } catch (ApiException e) {
+                deliverJsError("Google Sign-In failed (code " + e.getStatusCode() + "). Add SHA-1 to Firebase Console.");
+            }
+            return;
+        }
         if (requestCode == FILE_CHOOSER_REQ && filePathCallback != null) {
             Uri[] results = null;
             if (resultCode == Activity.RESULT_OK && data != null) {

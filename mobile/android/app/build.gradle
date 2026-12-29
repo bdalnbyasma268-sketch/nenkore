@@ -3,8 +3,14 @@ plugins {
 }
 
 def nkStartUrl = project.findProperty("NENKORE_START_URL") ?: "file:///android_asset/index.html"
-def nkVersionName = project.findProperty("NENKORE_VERSION_NAME") ?: "1.0.0"
-def nkVersionCode = (project.findProperty("NENKORE_VERSION_CODE") ?: "100").toInteger()
+def nkVersionName = project.findProperty("NENKORE_VERSION_NAME") ?: "1.1.0"
+def nkVersionCode = (project.findProperty("NENKORE_VERSION_CODE") ?: "110").toInteger()
+def nkGoogleWebClientId = project.findProperty("NENKORE_GOOGLE_WEB_CLIENT_ID") ?: ""
+
+def ksPath = System.getenv("NENKORE_KEYSTORE_PATH") ?: ""
+def ksPass = System.getenv("NENKORE_KEYSTORE_PASSWORD") ?: ""
+def ksAlias = System.getenv("NENKORE_KEY_ALIAS") ?: "nenkore"
+def hasReleaseKeystore = ksPath && ksPass && file(ksPath).exists()
 
 android {
     namespace 'dev.nenkore.mobile'
@@ -19,13 +25,26 @@ android {
         versionName nkVersionName
 
         buildConfigField "String", "START_URL", "\"${nkStartUrl}\""
+        buildConfigField "String", "GOOGLE_WEB_CLIENT_ID", "\"${nkGoogleWebClientId}\""
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            release {
+                storeFile file(ksPath)
+                storeType "PKCS12"
+                storePassword ksPass
+                keyAlias ksAlias
+                keyPassword ksPass
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
             shrinkResources false
-            signingConfig signingConfigs.debug
+            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
         debug {
             minifyEnabled false
@@ -51,4 +70,5 @@ dependencies {
     implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    implementation 'com.google.android.gms:play-services-auth:21.3.0'
 }

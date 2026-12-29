@@ -19,6 +19,10 @@ on:
         description: "Optional GitHub Release tag to attach the APK to (e.g. v2.7.0)"
         required: false
         default: ""
+      google_web_client_id:
+        description: "Optional Firebase Web OAuth Client ID for native Android Google Account Picker"
+        required: false
+        default: ""
   push:
     tags:
       - "mobile-v*"
@@ -41,13 +45,28 @@ jobs:
           gradle-version: "8.9"
       - name: Build Universal Release APK
         working-directory: mobile/android
+        env:
+          NENKORE_KEYSTORE_B64: ${{ secrets.NENKORE_KEYSTORE_B64 }}
+          NENKORE_KEYSTORE_PASSWORD: ${{ secrets.NENKORE_KEYSTORE_PASSWORD }}
+          NENKORE_KEY_ALIAS: ${{ secrets.NENKORE_KEY_ALIAS }}
         run: |
           START_URL="${{ github.event.inputs.start_url }}"
-          VER_NAME="${{ github.event.inputs.version_name || '1.0.0' }}"
-          VER_CODE="${{ github.event.inputs.version_code || '100' }}"
+          VER_NAME="${{ github.event.inputs.version_name || '1.1.0' }}"
+          VER_CODE="${{ github.event.inputs.version_code || '110' }}"
+          WEB_CID="${{ github.event.inputs.google_web_client_id }}"
+          if [ -n "${NENKORE_KEYSTORE_B64}" ]; then
+            KS_FILE="$(mktemp --suffix=.p12)"
+            printf '%s' "${NENKORE_KEYSTORE_B64}" | base64 -d > "$KS_FILE"
+            export NENKORE_KEYSTORE_PATH="$KS_FILE"
+            trap 'rm -f "$KS_FILE"' EXIT
+            echo "Signing APK with permanent release keystore (alias=${NENKORE_KEY_ALIAS:-nenkore})"
+          fi
           ARGS=("-PNENKORE_VERSION_NAME=${VER_NAME}" "-PNENKORE_VERSION_CODE=${VER_CODE}")
           if [ -n "$START_URL" ]; then
             ARGS+=("-PNENKORE_START_URL=${START_URL}")
+          fi
+          if [ -n "$WEB_CID" ]; then
+            ARGS+=("-PNENKORE_GOOGLE_WEB_CLIENT_ID=${WEB_CID}")
           fi
           gradle assembleRelease "${ARGS[@]}" --no-daemon
           mkdir -p ../../dist_apk
