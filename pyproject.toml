@@ -39,6 +39,7 @@ classifiers = [
 dependencies = [
     "aiohttp>=3.9",
     "websockets>=10",
+    "qrcode>=7.4",
 ]
 
 [project.urls]

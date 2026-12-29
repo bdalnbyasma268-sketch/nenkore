@@ -422,11 +422,12 @@ class TestRemoteAuthVoiceServer(AioHTTPTestCase):
         plan_ids = [p["id"] for p in ok_data["auth"]["plans_catalog"]]
         self.assertEqual(plan_ids, ["free", "plus", "pro"])
 
-        # Verify 0o600 permissions on account_auth.json and zero secret leak in API/export
+        # Verify 0o600 permissions on account_auth.json (POSIX) and zero secret leak in API/export
         auth_file = self._web_server.cloud_portal.auth_file
         self.assertTrue(auth_file.is_file())
-        mode = stat.S_IMODE(os.stat(auth_file).st_mode)
-        self.assertEqual(mode, 0o600)
+        if os.name != "nt":
+            mode = stat.S_IMODE(os.stat(auth_file).st_mode)
+            self.assertEqual(mode, 0o600)
 
         r_exp = await self.client.get("/api/settings/export", headers=self._hdrs())
         exp_text = await r_exp.text()

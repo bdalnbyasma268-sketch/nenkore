@@ -124,14 +124,9 @@ async def _run_launcher(
                 await server.shutdown_event.wait()
     finally:
         if proc is not None and proc.poll() is None:
-            try:
-                os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
-                proc.wait(timeout=3)
-            except (ProcessLookupError, OSError, subprocess.TimeoutExpired):
-                try:
-                    os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-                except (ProcessLookupError, OSError):
-                    pass
+            from tonytak_cc.core.compat import terminate_process_tree
+
+            terminate_process_tree(proc, grace_seconds=3.0)
         await server.shutdown()
     return 0
 

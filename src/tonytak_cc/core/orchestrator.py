@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 import re
 import shutil
-import signal
 import stat
 import subprocess
 import tempfile
@@ -17,6 +15,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from tonytak_cc.core.compat import flock_acquire, flock_release, terminate_process_tree
 from tonytak_cc.core.interfaces import (
     WorkerStatus,
     extract_verification_url,
@@ -81,32 +80,8 @@ if __name__ == "__main__":
 
 
 def _terminate_process_group(proc: subprocess.Popen[str], grace_seconds: float = 3.0) -> None:
-    """Terminate a subprocess and its entire process group (SIGTERM -> wait -> SIGKILL)."""
-    try:
-        pgid = os.getpgid(proc.pid)
-    except (ProcessLookupError, OSError):
-        return
-
-    try:
-        os.killpg(pgid, signal.SIGTERM)
-    except (ProcessLookupError, OSError):
-        return
-
-    try:
-        proc.wait(timeout=grace_seconds)
-        return
-    except subprocess.TimeoutExpired:
-        pass
-
-    try:
-        os.killpg(pgid, signal.SIGKILL)
-    except (ProcessLookupError, OSError):
-        return
-
-    try:
-        proc.wait(timeout=2.0)
-    except (subprocess.TimeoutExpired, OSError):
-        pass
+    """Terminate a subprocess and its entire process group (cross-platform)."""
+    terminate_process_tree(proc, grace_seconds=grace_seconds)
 
 
 def _resolve_bin(preferred: str, fallback_name: str) -> str:
@@ -170,11 +145,11 @@ def read_worker_status(lock_path: Path, meta_path: Path) -> WorkerStatus:
         try:
             with open(lk_path, "a+", encoding="utf-8") as fh:
                 try:
-                    fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    flock_acquire(fh, exclusive=True, nonblocking=True)
                 except BlockingIOError:
                     busy = True
                 else:
-                    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                    flock_release(fh)
         except OSError:
             busy = False
 
@@ -663,7 +638,7 @@ def run_worker_task(
             lk_path.parent.mkdir(parents=True, exist_ok=True)
             lock_fh = open(lk_path, "a+", encoding="utf-8")
             try:
-                fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                flock_acquire(lock_fh, exclusive=True, nonblocking=True)
             except BlockingIOError:
                 active = (
                     read_worker_status(lk_path, mt_path)
@@ -720,10 +695,7 @@ def run_worker_task(
             except OSError:
                 pass
         if lock_fh is not None:
-            try:
-                fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
-            except OSError:
-                pass
+            flock_release(lock_fh)
             try:
                 lock_fh.close()
             except OSError:

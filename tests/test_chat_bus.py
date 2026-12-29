@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 import stat
@@ -16,6 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 from tonytak_cc.core.chat_bus import ChatBus
+from tonytak_cc.core.compat import flock_acquire, flock_release
 from tonytak_cc.core.interfaces import MESSAGE_TYPES, ModelAssignment
 from tonytak_cc.core.mcp_bridge import (
     McpBridge,
@@ -398,7 +398,7 @@ class TestOrchestrator(unittest.TestCase):
         self.assertFalse(read_worker_status(lk, mt).busy)
 
         with open(lk, "a+", encoding="utf-8") as fh:
-            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            flock_acquire(fh, exclusive=True, nonblocking=True)
             try:
                 mt.write_text(
                     json.dumps(
@@ -419,7 +419,7 @@ class TestOrchestrator(unittest.TestCase):
                 self.assertEqual(busy.pid, 12345)
                 self.assertNotIn("ya29.secret", busy.model)
             finally:
-                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                flock_release(fh)
 
         self.assertTrue(lk.exists())
         self.assertFalse(read_worker_status(lk, mt).busy)
@@ -613,7 +613,7 @@ class TestOrchestrator(unittest.TestCase):
 
         # Busy lock rejects concurrent run cleanly
         with open(lk, "a+", encoding="utf-8") as fh:
-            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            flock_acquire(fh, exclusive=True, nonblocking=True)
             try:
                 busy_res = run_worker_task(
                     role="worker_1",
@@ -626,7 +626,7 @@ class TestOrchestrator(unittest.TestCase):
                 self.assertFalse(busy_res["ok"])
                 self.assertTrue(busy_res["busy"])
             finally:
-                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                flock_release(fh)
 
 
 class TestMcpBridge(unittest.TestCase):

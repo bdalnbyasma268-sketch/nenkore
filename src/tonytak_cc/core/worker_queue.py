@@ -9,7 +9,6 @@ SQLite memory ledger remain strictly linear across stops, retries, and restarts.
 
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 import re
@@ -26,6 +25,7 @@ from typing import Any
 from tonytak_cc.core.accounts import load_accounts_report
 from tonytak_cc.core.automations import send_desktop_notification
 from tonytak_cc.core.chat_bus import ChatBus
+from tonytak_cc.core.compat import flock_acquire, flock_release
 from tonytak_cc.core.config import detect_agy_bin
 from tonytak_cc.core.git_worktree import (
     create_worktree,
@@ -1547,7 +1547,7 @@ class SequentialWorkerQueue:
             # Wait cleanly if an external CLI worker currently holds the lock
             while not self._stop_event.is_set() and not cancel_ev.is_set():
                 try:
-                    fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    flock_acquire(lock_fh, exclusive=True, nonblocking=True)
                     break
                 except BlockingIOError:
                     time.sleep(0.25)
@@ -1602,10 +1602,7 @@ class SequentialWorkerQueue:
                 )
         finally:
             if lock_fh is not None:
-                try:
-                    fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
-                except OSError:
-                    pass
+                flock_release(lock_fh)
                 try:
                     lock_fh.close()
                 except OSError:

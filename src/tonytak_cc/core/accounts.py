@@ -7,7 +7,6 @@ import json
 import os
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -893,27 +892,9 @@ def merge_single_account(report: dict[str, Any], account_data: dict[str, Any]) -
 
 
 def _terminate_process_group(proc: subprocess.Popen[str]) -> None:
-    try:
-        pgid = os.getpgid(proc.pid)
-    except ProcessLookupError:
-        return
-    try:
-        os.killpg(pgid, signal.SIGTERM)
-    except ProcessLookupError:
-        return
-    try:
-        proc.wait(timeout=3)
-        return
-    except subprocess.TimeoutExpired:
-        pass
-    try:
-        os.killpg(pgid, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
-    try:
-        proc.wait(timeout=3)
-    except subprocess.TimeoutExpired:
-        pass
+    from tonytak_cc.core.compat import terminate_process_tree
+
+    terminate_process_tree(proc, grace_seconds=3.0)
 
 
 def _run_subprocess(

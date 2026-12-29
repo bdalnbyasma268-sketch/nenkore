@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import fcntl
 import os
 import re
 import tempfile
 from pathlib import Path
 from typing import Any
 
+from tonytak_cc.core.compat import flock_acquire, flock_release
 from tonytak_cc.core.interfaces import VALID_CONF_EFFORTS, ModelAssignment
 
 _ROLE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
@@ -165,7 +165,7 @@ def save_models_conf(
     lk_path.parent.mkdir(parents=True, exist_ok=True)
 
     with open(lk_path, "a+", encoding="utf-8") as lock_fh:
-        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+        flock_acquire(lock_fh, exclusive=True)
         try:
             existing_lines: list[str] = []
             if conf_path.is_file():
@@ -192,7 +192,7 @@ def save_models_conf(
 
             _atomic_write_lines(conf_path, out_lines)
         finally:
-            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+            flock_release(lock_fh)
 
     return {
         "ok": True,
@@ -224,7 +224,7 @@ def remove_role_from_models_conf(
 
     removed = False
     with open(lk_path, "a+", encoding="utf-8") as lock_fh:
-        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+        flock_acquire(lock_fh, exclusive=True)
         try:
             if not conf_path.is_file():
                 return False
@@ -241,5 +241,5 @@ def remove_role_from_models_conf(
             if removed:
                 _atomic_write_lines(conf_path, out_lines)
         finally:
-            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+            flock_release(lock_fh)
     return removed

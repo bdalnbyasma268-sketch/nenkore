@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import collections
 import datetime as dt
-import fcntl
 import hashlib
 import json
 import re
@@ -15,6 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from tonytak_cc.core.compat import flock_acquire, flock_release
 from tonytak_cc.core.interfaces import (
     MESSAGE_TYPES,
     OUTGOING_SENDERS,
@@ -252,7 +252,7 @@ class ChatBus:
             self.legacy_log_path.parent.mkdir(parents=True, exist_ok=True)
             lock_path.parent.mkdir(parents=True, exist_ok=True)
             with open(lock_path, "a+", encoding="utf-8") as lock_fh:
-                fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+                flock_acquire(lock_fh, exclusive=True)
                 try:
                     existing_count = 0
                     if self.legacy_log_path.is_file():
@@ -265,7 +265,7 @@ class ChatBus:
                         wf.write(line + "\n")
                         wf.flush()
                 finally:
-                    fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+                    flock_release(lock_fh)
         except OSError as exc:
             return None, redact_secrets(str(exc)), ts
 
@@ -281,7 +281,7 @@ class ChatBus:
         count = 0
         try:
             with open(lock_path, "a+", encoding="utf-8") as lock_fh:
-                fcntl.flock(lock_fh.fileno(), fcntl.LOCK_SH)
+                flock_acquire(lock_fh, exclusive=False)
                 try:
                     with open(self.legacy_log_path, encoding="utf-8", errors="replace") as rf:
                         tail = collections.deque(rf, maxlen=_DEFAULT_SYNC_TAIL)
@@ -289,7 +289,7 @@ class ChatBus:
                         if raw_line.rstrip("\r\n") == exact_line:
                             count += 1
                 finally:
-                    fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+                    flock_release(lock_fh)
         except OSError:
             return 0
         return count
@@ -498,12 +498,12 @@ class ChatBus:
         try:
             lock_path.parent.mkdir(parents=True, exist_ok=True)
             with open(lock_path, "a+", encoding="utf-8") as lock_fh:
-                fcntl.flock(lock_fh.fileno(), fcntl.LOCK_SH)
+                flock_acquire(lock_fh, exclusive=False)
                 try:
                     with open(self.legacy_log_path, encoding="utf-8", errors="replace") as rf:
                         tail = list(collections.deque(rf, maxlen=clamped_max))
                 finally:
-                    fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+                    flock_release(lock_fh)
         except OSError:
             return 0
 

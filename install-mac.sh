@@ -48,7 +48,7 @@ if [ ! -x "${VENV_DIR}/bin/python" ]; then
   python3 -m venv "${VENV_DIR}"
 fi
 "${VENV_DIR}/bin/pip" install --quiet --upgrade pip
-"${VENV_DIR}/bin/pip" install --quiet "aiohttp>=3.9" "websockets>=10"
+"${VENV_DIR}/bin/pip" install --quiet "aiohttp>=3.9" "websockets>=10" "qrcode>=7.4"
 
 cat > "${BIN_DIR}/nenkore" <<EOF
 #!/usr/bin/env bash

@@ -21,7 +21,6 @@ import os
 import re
 import secrets
 import shutil
-import signal
 import socket
 import subprocess
 import tempfile
@@ -152,27 +151,9 @@ def get_lan_ip() -> str:
 
 
 def _kill_proc_group(proc: subprocess.Popen[Any] | None) -> None:
-    if proc is None:
-        return
-    try:
-        if proc.poll() is not None:
-            return
-        try:
-            pgid = os.getpgid(proc.pid)
-            os.killpg(pgid, signal.SIGTERM)
-        except OSError:
-            proc.terminate()
-        try:
-            proc.wait(timeout=3.0)
-        except subprocess.TimeoutExpired:
-            try:
-                pgid = os.getpgid(proc.pid)
-                os.killpg(pgid, signal.SIGKILL)
-            except OSError:
-                proc.kill()
-            proc.wait(timeout=2.0)
-    except Exception:
-        pass
+    from tonytak_cc.core.compat import terminate_process_tree
+
+    terminate_process_tree(proc, grace_seconds=3.0)
 
 
 def _screen_env() -> dict[str, str]:
