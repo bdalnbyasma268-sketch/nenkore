@@ -1,4 +1,4 @@
-"""tonytak Control Center — Open-source Linux desktop manager for multi-profile AI teams."""
+"""NenKore — Open-source cross-platform AI command studio for multi-profile teams."""
 
-__version__ = "2.1.0"
-__app_name__ = "tonytak Control Center"
+__version__ = "2.7.0"
+__app_name__ = "NenKore"

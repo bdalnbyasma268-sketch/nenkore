@@ -7,6 +7,10 @@ __pycache__/
 # Packaging & distribution
 build/
 dist/
+dist_release/
+dist_win/
+dist_mac/
+.build_cache/
 *.egg-info/
 .eggs/
 wheels/

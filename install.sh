@@ -5,7 +5,7 @@
 set -euo pipefail
 
 REPO="${NENKORE_REPO:-bdalnbyasma268-sketch/nenkore}"
-VERSION="${NENKORE_VERSION:-2.6.0}"
+VERSION="${NENKORE_VERSION:-2.7.0}"
 BASE_URL="${NENKORE_BASE_URL:-https://github.com/${REPO}/releases/download/v${VERSION}}"
 ARCHIVE="nenkore-v${VERSION}-linux.tar.gz"
 INSTALL_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/nenkore"

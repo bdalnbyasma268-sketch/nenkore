@@ -6,7 +6,10 @@ module so there are zero cross-module races or circular imports.
 
 from __future__ import annotations
 
+import os
 import re
+import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -719,13 +722,33 @@ class WorkerStatus:
     meta: dict[str, Any] = field(default_factory=dict)
 
 
+def default_chrome_config_dir() -> Path:
+    """Return the default Google Chrome user data directory on Linux, Windows, or macOS."""
+    if sys.platform.startswith("win"):
+        local_app = (os.environ.get("LOCALAPPDATA") or "").strip()
+        base = Path(local_app) if local_app else (Path.home() / "AppData" / "Local")
+        return base / "Google" / "Chrome" / "User Data"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "Google" / "Chrome"
+    raw = (os.environ.get("XDG_CONFIG_HOME") or "").strip()
+    if raw:
+        candidate = Path(raw).expanduser()
+        if candidate.is_absolute():
+            return candidate / "google-chrome"
+    return Path.home() / ".config" / "google-chrome"
+
+
+def _default_temp_dir() -> Path:
+    return Path(tempfile.gettempdir())
+
+
 @dataclass
 class AppSettings:
     """Portable XDG-stored user configuration (zero hardcoded user paths)."""
 
     profiles_dir: Path = field(default_factory=lambda: Path.home() / ".agy-profiles")
     agy_bin: str = ""
-    chrome_config_dir: Path = field(default_factory=lambda: Path.home() / ".config" / "google-chrome")
+    chrome_config_dir: Path = field(default_factory=default_chrome_config_dir)
     chrome_bin: str = ""
     group_bin: str = ""
     config_dir: Path = field(default_factory=lambda: Path.home() / ".config" / "tonytak-control-center")
@@ -735,10 +758,10 @@ class AppSettings:
     default_chat_sender: str = "admin"
     default_ai_model: str = "Gemini Hydrogen"
     default_ai_effort: str = "High"
-    worker_lock_path: Path = field(default_factory=lambda: Path("/tmp/agy_team_worker.lock"))
-    worker_meta_path: Path = field(default_factory=lambda: Path("/tmp/agy_team_worker.meta"))
-    models_lock_path: Path = field(default_factory=lambda: Path("/tmp/agy_models_conf.lock"))
-    group_lock_path: Path = field(default_factory=lambda: Path("/tmp/agy_group_chat.lock"))
+    worker_lock_path: Path = field(default_factory=lambda: _default_temp_dir() / "agy_team_worker.lock")
+    worker_meta_path: Path = field(default_factory=lambda: _default_temp_dir() / "agy_team_worker.meta")
+    models_lock_path: Path = field(default_factory=lambda: _default_temp_dir() / "agy_models_conf.lock")
+    group_lock_path: Path = field(default_factory=lambda: _default_temp_dir() / "agy_group_chat.lock")
     role_chrome_map: dict[str, str] = field(default_factory=dict)
 
     @property

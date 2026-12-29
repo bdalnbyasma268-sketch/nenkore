@@ -18,7 +18,7 @@ from urllib.parse import urlparse
 
 from tonytak_cc.core.accounts import extract_profile_email, is_valid_email
 from tonytak_cc.core.config import detect_chrome_bin
-from tonytak_cc.core.interfaces import PRIMARY_ROLES, ChromeProfile, redact_secrets
+from tonytak_cc.core.interfaces import PRIMARY_ROLES, ChromeProfile, default_chrome_config_dir, redact_secrets
 
 _ROLE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 _PROFILE_NUM_RE = re.compile(r"^Profile\s+(\d+)$")
@@ -33,12 +33,7 @@ _SAFE_SHARED_REL_PATHS = (
 
 
 def _default_chrome_config_dir() -> Path:
-    raw = (os.environ.get("XDG_CONFIG_HOME") or "").strip()
-    if raw:
-        candidate = Path(raw).expanduser()
-        if candidate.is_absolute():
-            return candidate / "google-chrome"
-    return Path.home() / ".config" / "google-chrome"
+    return default_chrome_config_dir()
 
 
 def _profile_sort_key(profile_dir: str) -> tuple[int, int, str]:

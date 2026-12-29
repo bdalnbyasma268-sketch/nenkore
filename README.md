@@ -52,6 +52,7 @@
 | 📊 **كوتا حقيقية واستهلاك توكن فعلي** | عرض النسبة المتبقية الرسمية لحسابات **Gemini** و**Claude** مع حساب إجمالي السعة عبر كل الحسابات وقياس التوكن الفعلي بدون أرقام وهمية. |
 | 🧠 **تحكم دقيق بالـ Model و Thinking Level** | تصفية ديناميكية للنماذج المفتوحة لكل حساب فقط مع اختيار مستوى التفكير (`Low`, `Medium`, `High`, `XHigh`) وحفظ ذرّي آمن. |
 | 🎙️ **تسجيل صوتي ورفع ملفات** | إملاء صوتي سريع عبر `faster-whisper` (اختياري) ورفع صور وملفات مباشرةً إلى المحادثة. |
+| 🩺 **فاحص الأدوات الذكي (Smart Dependency Doctor)** | يفحص تلقائياً الأدوات المثبّتة والناقصة وإصداراتها (`Python`, `Chrome`, `agy`, `Git`, `FFmpeg`, `cloudflared`) ويُظهر **رسالة موافقة صريحة** قبل تثبيت أو ترقية أي إصدار متوافق. |
 | 📱 **تحكم محلي من الموبايل (LAN Companion)** | تشغيل اختياري على نفس شبكة الواي فاي مع كود QR وحماية كلمة مرور مشفّرة بـ `scrypt` (النسخة المفتوحة تعمل محلياً بالكامل بدون أي دومين خارجي). |
 | 🛡️ **حماية ذكية مدمجة (Trust & Safety)** | محرك تصنيف ثنائي اللغة (عربي/إنجليزي) قابل للتخصيص لحماية الجلسات المحلية مع استثناء ذكي للسياق الدفاعي والتعليمي. |
 | 🌍 **دعم كامل للعربية والإنجليزية (RTL/LTR)** | تبديل فوري بين العربية والإنجليزية وبين الوضع الداكن والفاتح مع دعم `dir="auto"` في جميع الرسائل. |
@@ -98,14 +99,16 @@ brew install --cask google-chrome
 
 ## 📦 تحميل وتثبيت الإصدارات · Downloads & Installation
 
-جميع حزم الأنظمة الثلاثة متوفرة رسمياً ومباشرةً في صفحة **[GitHub Releases](https://github.com/bdalnbyasma268-sketch/nenkore/releases/latest)** مع بصمات **`SHA256SUMS.txt`** للتحقق التلقائي:
+جميع حزم التثبيت المباشرة (بنقرة ماوس واحدة **Next → Next → Finish**) وحزم الأنظمة الثلاثة متوفرة رسمياً في صفحة **[GitHub Releases](https://github.com/bdalnbyasma268-sketch/nenkore/releases/latest)** مع بصمات **`SHA256SUMS.txt`**:
 
-| نظام التشغيل · OS | ملف الإصدار المباشر · Release Asset | طريقة التثبيت السريع · Quick Install |
+| نظام التشغيل · OS | التثبيت بنقرة واحدة (الأفضل · One-Click GUI) | البديل / سطر الأوامر · CLI / Universal |
 |---|---|---|
-| **🐧 Linux** *(Ubuntu, Debian, Mint, Fedora, Arch)* | **[`nenkore-v2.6.0-linux.tar.gz`](https://github.com/bdalnbyasma268-sketch/nenkore/releases/latest/download/nenkore-v2.6.0-linux.tar.gz)** | `curl -fsSL https://raw.githubusercontent.com/bdalnbyasma268-sketch/nenkore/main/install.sh \| bash` |
-| **🪟 Windows** *(Windows 10 / 11 64-bit)* | **[`nenkore-v2.6.0-windows.zip`](https://github.com/bdalnbyasma268-sketch/nenkore/releases/latest/download/nenkore-v2.6.0-windows.zip)** | `irm https://raw.githubusercontent.com/bdalnbyasma268-sketch/nenkore/main/install.ps1 \| iex` |
-| **🍎 macOS** *(Apple Silicon & Intel)* | **[`nenkore-v2.6.0-macos.tar.gz`](https://github.com/bdalnbyasma268-sketch/nenkore/releases/latest/download/nenkore-v2.6.0-macos.tar.gz)** | `curl -fsSL https://raw.githubusercontent.com/bdalnbyasma268-sketch/nenkore/main/install-mac.sh \| bash` |
-| **🔐 التحقق من البصمات** | **[`SHA256SUMS.txt`](https://github.com/bdalnbyasma268-sketch/nenkore/releases/latest/download/SHA256SUMS.txt)** | تحقق تلقائي مدمج داخل جميع سكربتات التثبيت |
+| **🪟 Windows** *(10 / 11 64-bit)* | **[`NenKore-Setup-v2.7.0-win64.exe`](https://github.com/bdalnbyasma268-sketch/nenkore/releases/latest/download/NenKore-Setup-v2.7.0-win64.exe)** *(معالج تثبيت عربي/إنجليزي · Python 3.12 مدمج · Next → Next → Finish)* | `irm https://raw.githubusercontent.com/bdalnbyasma268-sketch/nenkore/main/install.ps1 \| iex` |
+| **🐧 Linux** *(Ubuntu, Debian, Mint, Zorin)* | **[`nenkore_2.7.0_amd64.deb`](https://github.com/bdalnbyasma268-sketch/nenkore/releases/latest/download/nenkore_2.7.0_amd64.deb)** *(دبل-كليك ← Install ← أيقونة تلقائية على سطح المكتب)* | **[`NenKore-2.7.0-x86_64.AppImage`](https://github.com/bdalnbyasma268-sketch/nenkore/releases/latest/download/NenKore-2.7.0-x86_64.AppImage)** *(لكل توزيعات لينكس: Fedora / Arch / Manjaro)* |
+| **🍎 macOS** *(Apple Silicon & Intel)* | **[`NenKore-2.7.0-macOS.app.zip`](https://github.com/bdalnbyasma268-sketch/nenkore/releases/latest/download/NenKore-2.7.0-macOS.app.zip)** / **[`.pkg`](https://github.com/bdalnbyasma268-sketch/nenkore/releases/latest/download/NenKore-2.7.0-macOS.pkg)** / **[`.dmg`](https://github.com/bdalnbyasma268-sketch/nenkore/releases/latest/download/NenKore-2.7.0-macOS.dmg)** | `curl -fsSL https://raw.githubusercontent.com/bdalnbyasma268-sketch/nenkore/main/install-mac.sh \| bash` |
+| **🔐 بصمات التحقق** | **[`SHA256SUMS.txt`](https://github.com/bdalnbyasma268-sketch/nenkore/releases/latest/download/SHA256SUMS.txt)** | تحقق تلقائي مدمج داخل السكربتات |
+
+> 🩺 **فاحص الأدوات الذكي (Smart Dependency Doctor):** بعد التثبيت أو في أي وقت عبر زر **«فحص الأدوات»** داخل البرنامج (أو الأمر `nenkore --doctor --interactive`)، يفحص البرنامج تلقائياً جهازك، ويحدد الأدوات المثبّتة والناقصة، وإذا وجد أداة مثبّتة بإصدار قديم غير متوافق يعرض لك **رسالة موافقة واضحة** قبل ترقيتها إلى أفضل إصدار متوافق.
 
 ---
 

@@ -12,6 +12,7 @@ import os
 import re
 import secrets
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -50,6 +51,7 @@ from tonytak_cc.core.config import (
     settings_from_dict,
     settings_to_dict,
 )
+from tonytak_cc.core.dependency_doctor import install_dependency, scan_dependencies
 from tonytak_cc.core.git_worktree import browse_directories
 from tonytak_cc.core.interfaces import (
     ALLOWED_EFFORTS,
@@ -97,7 +99,18 @@ from tonytak_cc.core.worker_queue import SequentialWorkerQueue, clamp_worker_con
 
 SESSION_COOKIE = "tcc_session"
 SESSION_HEADER = "X-TCC-Token"
-DEFAULT_STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+
+def _resolve_default_static_dir() -> Path:
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        bundled = Path(meipass) / "tonytak_cc" / "web" / "static"
+        if bundled.is_dir():
+            return bundled
+    return Path(__file__).resolve().parent / "static"
+
+
+DEFAULT_STATIC_DIR = _resolve_default_static_dir()
 _ALLOWED_HOSTS = frozenset({"127.0.0.1", "localhost"})
 _STATE_CHANGING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 _VALID_EXEC_POLICIES = frozenset({"confirm", "auto", "ask", "plan", "readonly"})
@@ -610,6 +623,8 @@ class WebServer:
         # REST API
         app.router.add_get("/api/health", self._handle_health)
         app.router.add_get("/api/system/resources", self._handle_system_resources)
+        app.router.add_get("/api/doctor/scan", self._handle_doctor_scan)
+        app.router.add_post("/api/doctor/install", self._handle_doctor_install)
         app.router.add_get("/api/accounts/pick-best", self._handle_pick_best_account)
         app.router.add_get("/api/workspaces/browse", self._handle_workspaces_browse)
         app.router.add_post("/api/uploads", self._handle_upload_file)
@@ -3090,6 +3105,40 @@ class WebServer:
     async def _handle_system_resources(self, request: web.Request) -> web.Response:
         payload = await asyncio.to_thread(self._system_resources_payload)
         return web.json_response({"ok": True, **payload})
+
+    async def _handle_doctor_scan(self, request: web.Request) -> web.Response:
+        report = await asyncio.to_thread(
+            scan_dependencies,
+            preferred_chrome=self.settings.chrome_bin,
+            preferred_agy=self.settings.agy_bin,
+        )
+        return web.json_response(report)
+
+    async def _handle_doctor_install(self, request: web.Request) -> web.Response:
+        try:
+            body = await request.json()
+        except Exception:
+            return _safe_json_error("Invalid JSON payload", status=400)
+        if not isinstance(body, dict):
+            return _safe_json_error("JSON body must be an object", status=400)
+        tool_id = str(body.get("tool_id") or "").strip().lower()
+        consent_approved = body.get("consent_approved") is True
+        if not tool_id:
+            return _safe_json_error("tool_id is required", status=400)
+        result = await asyncio.to_thread(
+            install_dependency,
+            tool_id,
+            consent_approved=consent_approved,
+            preferred_chrome=self.settings.chrome_bin,
+            preferred_agy=self.settings.agy_bin,
+        )
+        if result.get("consent_required"):
+            return web.json_response(result, status=400)
+        if result.get("ok"):
+            await self._broadcast("doctor_updated", result)
+            return web.json_response(result, status=200)
+        status = 400 if result.get("manual_required") or "Unknown tool_id" in str(result.get("error", "")) else 500
+        return web.json_response(result, status=status)
 
     async def _handle_pick_best_account(self, request: web.Request) -> web.Response:
         model = (request.query.get("model", "") or "").strip()

@@ -6,11 +6,12 @@ import json
 import os
 import re
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
 
-from tonytak_cc.core.interfaces import ALLOWED_EFFORTS, AppSettings
+from tonytak_cc.core.interfaces import ALLOWED_EFFORTS, AppSettings, default_chrome_config_dir
 
 APP_SLUG = "tonytak-control-center"
 _CTRL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]")
@@ -72,30 +73,71 @@ def _detect_binary(
 
 
 def detect_agy_bin(preferred: str = "") -> str:
-    """Locate an executable `agy` CLI binary without hardcoded user paths."""
+    """Locate an executable `agy` CLI binary across Linux, Windows, and macOS."""
     home = Path.home()
+    extra: list[Path] = [
+        home / ".local" / "bin" / "agy",
+        Path("/opt/homebrew/bin/agy"),
+        Path("/usr/local/bin/agy"),
+        Path("/usr/bin/agy"),
+    ]
+    if sys.platform.startswith("win"):
+        local_app = Path(os.environ.get("LOCALAPPDATA") or (home / "AppData" / "Local"))
+        appdata = Path(os.environ.get("APPDATA") or (home / "AppData" / "Roaming"))
+        extra = [
+            local_app / "Programs" / "antigravity" / "agy.exe",
+            appdata / "npm" / "agy.cmd",
+            home / ".local" / "bin" / "agy.exe",
+            *extra,
+        ]
     return _detect_binary(
         preferred,
-        names=("agy",),
-        extra_candidates=(
-            home / ".local" / "bin" / "agy",
-            Path("/usr/local/bin/agy"),
-            Path("/usr/bin/agy"),
-        ),
+        names=("agy", "agy.exe", "agy.cmd") if sys.platform.startswith("win") else ("agy",),
+        extra_candidates=tuple(extra),
     )
 
 
 def detect_chrome_bin(preferred: str = "") -> str:
-    """Locate an executable Google Chrome or Chromium binary."""
+    """Locate an executable Google Chrome, Chromium, or Edge binary on Linux, Windows, or macOS."""
+    home = Path.home()
+    if sys.platform.startswith("win"):
+        prog = Path(os.environ.get("PROGRAMFILES") or r"C:\Program Files")
+        prog86 = Path(os.environ.get("PROGRAMFILES(X86)") or r"C:\Program Files (x86)")
+        local_app = Path(os.environ.get("LOCALAPPDATA") or (home / "AppData" / "Local"))
+        return _detect_binary(
+            preferred,
+            names=("chrome.exe", "chrome", "msedge.exe"),
+            extra_candidates=(
+                prog / "Google" / "Chrome" / "Application" / "chrome.exe",
+                prog86 / "Google" / "Chrome" / "Application" / "chrome.exe",
+                local_app / "Google" / "Chrome" / "Application" / "chrome.exe",
+                prog / "Chromium" / "Application" / "chrome.exe",
+                prog86 / "Microsoft" / "Edge" / "Application" / "msedge.exe",
+                prog / "Microsoft" / "Edge" / "Application" / "msedge.exe",
+            ),
+        )
+    if sys.platform == "darwin":
+        return _detect_binary(
+            preferred,
+            names=("google-chrome", "chromium"),
+            extra_candidates=(
+                Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+                home / "Applications" / "Google Chrome.app" / "Contents" / "MacOS" / "Google Chrome",
+                Path("/Applications/Chromium.app/Contents/MacOS/Chromium"),
+                Path("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"),
+                Path("/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"),
+            ),
+        )
     return _detect_binary(
         preferred,
-        names=("google-chrome", "google-chrome-stable", "chromium", "chromium-browser"),
+        names=("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge"),
         extra_candidates=(
             Path("/usr/bin/google-chrome"),
             Path("/usr/bin/google-chrome-stable"),
             Path("/usr/bin/chromium"),
             Path("/usr/bin/chromium-browser"),
             Path("/snap/bin/chromium"),
+            Path("/usr/bin/microsoft-edge"),
         ),
     )
 
@@ -168,7 +210,7 @@ def settings_from_dict(data: dict[str, Any]) -> AppSettings:
 
     default_cfg_dir = get_xdg_config_dir()
     default_data_dir = get_xdg_data_dir()
-    default_chrome_cfg = _xdg_base("XDG_CONFIG_HOME", (".config",)) / "google-chrome"
+    default_chrome_cfg = default_chrome_config_dir()
     defaults = AppSettings(
         config_dir=default_cfg_dir,
         data_dir=default_data_dir,

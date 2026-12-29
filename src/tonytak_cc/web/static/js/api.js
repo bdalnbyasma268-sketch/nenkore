@@ -1359,6 +1359,17 @@
       return request("PUT", "/api/remote/config", patch || {});
     },
 
+    /* Smart Dependency Doctor */
+    scanDependencies() {
+      return request("GET", "/api/doctor/scan");
+    },
+    installDependency(toolId, consentApproved) {
+      return request("POST", "/api/doctor/install", {
+        tool_id: String(toolId || ""),
+        consent_approved: consentApproved === true,
+      });
+    },
+
     /* Files & Lifecycle */
     openFileLink(url) {
       return request("POST", "/api/files/open", { url });

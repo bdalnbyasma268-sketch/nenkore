@@ -3,7 +3,7 @@
 $ErrorActionPreference = "Stop"
 
 $Repo = if ($env:NENKORE_REPO) { $env:NENKORE_REPO } else { "bdalnbyasma268-sketch/nenkore" }
-$Version = if ($env:NENKORE_VERSION) { $env:NENKORE_VERSION } else { "2.6.0" }
+$Version = if ($env:NENKORE_VERSION) { $env:NENKORE_VERSION } else { "2.7.0" }
 $BaseUrl = "https://github.com/$Repo/releases/download/v$Version"
 $Archive = "nenkore-v$Version-windows.zip"
 $InstallRoot = Join-Path $env:LOCALAPPDATA "NenKore"

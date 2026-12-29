@@ -4,50 +4,26 @@ from __future__ import annotations
 
 import asyncio
 import os
-import shutil
 import signal
 import subprocess
+import sys
 import threading
 import webbrowser
 from pathlib import Path
 
+from tonytak_cc.core.config import detect_chrome_bin
 from tonytak_cc.web.server import WebServer
-
-_BROWSER_NAMES = (
-    "google-chrome-stable",
-    "google-chrome",
-    "chromium",
-    "chromium-browser",
-)
-_EXTRA_BROWSER_PATHS = (
-    Path("/usr/bin/google-chrome-stable"),
-    Path("/usr/bin/google-chrome"),
-    Path("/usr/bin/chromium"),
-    Path("/usr/bin/chromium-browser"),
-    Path("/snap/bin/chromium"),
-)
 
 
 def find_app_browser(preferred: str = "") -> str:
-    """Locate an executable Chrome/Chromium binary for isolated --app mode."""
-    clean = (preferred or "").strip()
-    if clean:
-        pref_path = Path(clean).expanduser()
-        if pref_path.is_file() and os.access(pref_path, os.X_OK):
-            return str(pref_path)
-        found = shutil.which(clean)
-        if found:
-            return found
+    """Locate an executable Chrome/Chromium/Edge binary for isolated --app mode across OSes."""
+    return detect_chrome_bin(preferred)
 
-    for name in _BROWSER_NAMES:
-        found = shutil.which(name)
-        if found:
-            return found
 
-    for candidate in _EXTRA_BROWSER_PATHS:
-        if candidate.is_file() and os.access(candidate, os.X_OK):
-            return str(candidate)
-    return ""
+def _popen_detached_kwargs() -> dict[str, object]:
+    if os.name == "nt":
+        return {"creationflags": getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)}
+    return {"start_new_session": True}
 
 
 def ensure_isolated_browser_profile(data_dir: Path) -> Path:
@@ -109,7 +85,7 @@ async def _run_launcher(
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
-                    start_new_session=True,
+                    **_popen_detached_kwargs(),
                 )
                 while not server.shutdown_event.is_set():
                     if proc.poll() is not None:
@@ -182,12 +158,16 @@ def _launch_with_system_tray(
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
-                start_new_session=True,
+                **_popen_detached_kwargs(),
             )
         else:
             webbrowser.open(url)
 
-    icon_path = Path(__file__).resolve().parents[1] / "resources" / "icon.svg"
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        icon_path = Path(meipass) / "tonytak_cc" / "resources" / "icon.svg"
+    else:
+        icon_path = Path(__file__).resolve().parents[1] / "resources" / "icon.svg"
     tray = QSystemTrayIcon(QIcon(str(icon_path)) if icon_path.is_file() else QIcon(), app)
     tray.setToolTip("tonytak Control Center")
     menu = QMenu()

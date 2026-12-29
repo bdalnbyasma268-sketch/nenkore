@@ -29,11 +29,31 @@ def main(argv: list[str] | None = None) -> int:
         help="Keep the local server running in a desktop system tray icon",
     )
     parser.add_argument(
+        "--doctor",
+        action="store_true",
+        help="Run the Smart Dependency Doctor to inspect installed/missing/incompatible tools",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Output machine-readable JSON when combined with --doctor",
+    )
+    parser.add_argument(
+        "--interactive",
+        action="store_true",
+        help="Prompt for explicit approval to install or upgrade missing/incompatible tools (--doctor)",
+    )
+    parser.add_argument(
         "--legacy-qt",
         action="store_true",
         help="Launch the legacy PyQt5 desktop UI instead of the web desktop app",
     )
     args = parser.parse_args(argv)
+
+    if args.doctor:
+        from tonytak_cc.core.dependency_doctor import run_cli_doctor
+
+        return run_cli_doctor(as_json=args.json, interactive=args.interactive)
 
     if args.legacy_qt:
         from tonytak_cc.app import main as qt_main

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nenkore"
-version = "2.6.0"
+version = "2.7.0"
 description = "Open-source multi-agent AI desktop command studio with Chrome profile onboarding, honest multi-account quotas, voice STT, file uploads, and LAN mobile companion."
 readme = "README.md"
 license = { text = "MIT" }

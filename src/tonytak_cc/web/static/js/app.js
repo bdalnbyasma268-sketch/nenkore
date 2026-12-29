@@ -17,6 +17,7 @@
     accounts: { title: "Accounts & Onboarding", subtitle: "Google verification, Chrome discovery & role linking" },
     login: { title: "Google Chrome Sign-In", subtitle: "Connect & verify Google accounts via local Chrome profiles" },
     remote: { title: "Remote Control", subtitle: "Phone PWA, Cloudflare tunnel, Live Screen & Admin Portal" },
+    doctor: { title: "System Doctor", subtitle: "Smart dependency & version compatibility checker" },
     profile: { title: "Profile", subtitle: "Account info, Plans (Free / Plus / Pro), Coupons & Linked PCs" },
     settings: { title: "Settings", subtitle: "Workspace paths, MCP bridge & appearance" },
   };
@@ -871,6 +872,8 @@
       TCC.portal.renderProfile();
     } else if (target === "remote" && TCC.portal && TCC.portal.renderRemote) {
       TCC.portal.renderRemote();
+    } else if (target === "doctor" && TCC.doctor && TCC.doctor.render) {
+      TCC.doctor.render(false);
     } else if (target === "settings" && TCC.settings && TCC.settings.renderSettings) {
       const tab = opts ? opts.settingsTab || opts.tab : undefined;
       TCC.settings.renderSettings(null, tab);
@@ -1554,6 +1557,7 @@
         if (r === "accounts" && TCC.settings && TCC.settings.renderAccounts) TCC.settings.renderAccounts();
         if (r === "profile" && TCC.portal && TCC.portal.renderProfile) TCC.portal.renderProfile();
         if (r === "remote" && TCC.portal && TCC.portal.renderRemote) TCC.portal.renderRemote();
+        if (r === "doctor" && TCC.doctor && TCC.doctor.render) TCC.doctor.render(false);
         if (TCC.portal && TCC.portal.syncAuthGate) TCC.portal.syncAuthGate();
         if (TCC.aux && TCC.aux.render) TCC.aux.render(store().get("auxTab") || "subagents");
         TCC.i18n.applyDom(document.body);
@@ -1612,6 +1616,13 @@
         });
       } catch (err) {
         console.error("TCC.portal.init failed:", err);
+      }
+    }
+    if (TCC.doctor && typeof TCC.doctor.init === "function") {
+      try {
+        TCC.doctor.init(document.getElementById("view-doctor"));
+      } catch (err) {
+        console.error("TCC.doctor.init failed:", err);
       }
     }
 
@@ -1674,6 +1685,12 @@
       } catch (err) {
         console.error("WebSocket connect failed:", err);
       }
+    }
+
+    if (TCC.doctor && typeof TCC.doctor.checkOnStartup === "function") {
+      setTimeout(() => {
+        TCC.doctor.checkOnStartup();
+      }, 1800);
     }
   }
 
