@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+}
+
+def nkStartUrl = project.findProperty("NENKORE_START_URL") ?: "file:///android_asset/index.html"
+def nkVersionName = project.findProperty("NENKORE_VERSION_NAME") ?: "1.0.0"
+def nkVersionCode = (project.findProperty("NENKORE_VERSION_CODE") ?: "100").toInteger()
+
+android {
+    namespace 'dev.nenkore.mobile'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "dev.nenkore.mobile"
+        // Covers Android 5.0 (Lollipop) through Android 15/16+ and future versions (99.5%+ of active devices)
+        minSdk 21
+        targetSdk 35
+        versionCode nkVersionCode
+        versionName nkVersionName
+
+        buildConfigField "String", "START_URL", "\"${nkStartUrl}\""
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            signingConfig signingConfigs.debug
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+}

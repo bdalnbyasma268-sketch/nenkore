@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NenKore Mobile</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 24px 16px;
+    background: #04060b; color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card {
+    width: 100%; max-width: 420px; background: #0c1220;
+    border: 1px solid rgba(148,163,184,0.2); border-radius: 18px;
+    padding: 24px 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+  }
+  h1 { margin: 0 0 8px; font-size: 22px; text-align: center; }
+  p { margin: 0 0 16px; font-size: 13.5px; color: #94a3b8; text-align: center; line-height: 1.5; }
+  input {
+    width: 100%; padding: 12px 13px; border-radius: 12px;
+    border: 1px solid rgba(148,163,184,0.25); background: #070b14;
+    color: #fff; font-size: 14px; margin-bottom: 12px; direction: ltr;
+  }
+  button {
+    width: 100%; padding: 13px; border: 0; border-radius: 12px;
+    background: linear-gradient(135deg, #38bdf8, #6366f1);
+    color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .err { color: #f87171; font-size: 12.5px; text-align: center; margin-top: 10px; min-height: 18px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>NenKore Mobile</h1>
+    <p>أدخل رابط الخادم أو عنوان الكمبيوتر على الشبكة المحلية للاتصال:<br>Enter your NenKore server URL or LAN address:</p>
+    <input id="url" type="url" placeholder="http://192.168.1.5:8785/remote/app">
+    <button type="button" onclick="go()">اتصال · Connect</button>
+    <div class="err" id="err"></div>
+  </div>
+  <script>
+    try {
+      var saved = localStorage.getItem('nk_lan_url');
+      if (saved) document.getElementById('url').value = saved;
+    } catch (e) {}
+    function go() {
+      var v = String(document.getElementById('url').value || '').replace(/^\s+|\s+$/g, '');
+      if (!v) { document.getElementById('err').textContent = 'Please enter a valid URL.'; return; }
+      if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+      try { localStorage.setItem('nk_lan_url', v); } catch (e) {}
+      window.location.href = v;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.NenKore" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#04060b</item>
+        <item name="android:statusBarColor">#04060b</item>
+        <item name="android:navigationBarColor">#04060b</item>
+        <item name="colorPrimary">#38bdf8</item>
+        <item name="colorPrimaryDark">#04060b</item>
+        <item name="colorAccent">#8b5cf6</item>
+    </style>
+</resources>

@@ -1,0 +1,59 @@
+name: Build Universal Android APK (NenKore Mobile)
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_url:
+        description: "Optional start URL (leave empty for Open-Core LAN launcher)"
+        required: false
+        default: ""
+      version_name:
+        description: "APK version name"
+        required: false
+        default: "1.0.0"
+      version_code:
+        description: "APK version code (integer)"
+        required: false
+        default: "100"
+  push:
+    tags:
+      - "mobile-v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build Universal Android APK (minSdk 21 -> targetSdk 35)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build Universal Release APK
+        working-directory: mobile/android
+        run: |
+          START_URL="${{ github.event.inputs.start_url }}"
+          VER_NAME="${{ github.event.inputs.version_name || '1.0.0' }}"
+          VER_CODE="${{ github.event.inputs.version_code || '100' }}"
+          ARGS=("-PNENKORE_VERSION_NAME=${VER_NAME}" "-PNENKORE_VERSION_CODE=${VER_CODE}")
+          if [ -n "$START_URL" ]; then
+            ARGS+=("-PNENKORE_START_URL=${START_URL}")
+          fi
+          gradle assembleRelease "${ARGS[@]}" --no-daemon
+          mkdir -p ../../dist_apk
+          cp app/build/outputs/apk/release/app-release.apk "../../dist_apk/NenKore-Mobile-v${VER_NAME}.apk"
+          ls -lh "../../dist_apk/NenKore-Mobile-v${VER_NAME}.apk"
+          sha256sum "../../dist_apk/NenKore-Mobile-v${VER_NAME}.apk" > "../../dist_apk/SHA256SUMS.txt"
+          cat "../../dist_apk/SHA256SUMS.txt"
+      - name: Upload Universal APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nenkore-mobile-apk
+          path: dist_apk/*
+          retention-days: 30
