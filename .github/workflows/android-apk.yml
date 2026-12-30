@@ -51,8 +51,8 @@ jobs:
           NENKORE_KEY_ALIAS: ${{ secrets.NENKORE_KEY_ALIAS }}
         run: |
           START_URL="${{ github.event.inputs.start_url }}"
-          VER_NAME="${{ github.event.inputs.version_name || '1.1.0' }}"
-          VER_CODE="${{ github.event.inputs.version_code || '110' }}"
+          VER_NAME="${{ github.event.inputs.version_name || '1.2.0' }}"
+          VER_CODE="${{ github.event.inputs.version_code || '120' }}"
           WEB_CID="${{ github.event.inputs.google_web_client_id }}"
           if [ -n "${NENKORE_KEYSTORE_B64}" ]; then
             KS_FILE="$(mktemp --suffix=.p12)"

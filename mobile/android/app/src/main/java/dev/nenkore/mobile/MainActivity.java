@@ -35,7 +35,6 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
@@ -56,7 +55,6 @@ public class MainActivity extends AppCompatActivity {
     private GoogleSignInClient googleSignInClient;
 
     private WebView webView;
-    private SwipeRefreshLayout swipeRefresh;
     private ProgressBar topProgress;
     private LinearLayout errorOverlay;
     private TextView errorMsg;
@@ -148,24 +146,14 @@ public class MainActivity extends AppCompatActivity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#04060b"));
 
-        swipeRefresh = new SwipeRefreshLayout(this);
-        swipeRefresh.setColorSchemeColors(Color.parseColor("#38bdf8"), Color.parseColor("#8b5cf6"));
-        swipeRefresh.setProgressBackgroundColorSchemeColor(Color.parseColor("#0c1220"));
-
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#04060b"));
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         configureWebView(webView);
 
-        swipeRefresh.addView(webView, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-        ));
-        swipeRefresh.setOnRefreshListener(() -> {
-            hideError();
-            webView.reload();
-        });
-
-        root.addView(swipeRefresh, new FrameLayout.LayoutParams(
+        // Add WebView directly without SwipeRefreshLayout so scrolling up inside chat
+        // or drawers NEVER intercepts touch gestures to trigger an accidental page reload.
+        root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
         ));
@@ -264,7 +252,6 @@ public class MainActivity extends AppCompatActivity {
 
     private void showError(String detail) {
         runOnUiThread(() -> {
-            swipeRefresh.setRefreshing(false);
             topProgress.setVisibility(View.GONE);
             if (detail != null && !detail.isEmpty()) {
                 errorMsg.setText(detail);
@@ -288,8 +275,9 @@ public class MainActivity extends AppCompatActivity {
         ws.setMediaPlaybackRequiresUserGesture(false);
         ws.setSupportMultipleWindows(false); // Redirect OAuth cleanly in same view so popups never go black
         ws.setJavaScriptCanOpenWindowsAutomatically(true);
-        ws.setLoadWithOverviewMode(true);
+        ws.setLoadWithOverviewMode(false);
         ws.setUseWideViewPort(true);
+        ws.setTextZoom(100);
         ws.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -312,7 +300,6 @@ public class MainActivity extends AppCompatActivity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 lastUrl = url != null ? url : lastUrl;
-                swipeRefresh.setRefreshing(false);
                 topProgress.setVisibility(View.GONE);
             }
 

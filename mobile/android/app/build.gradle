@@ -3,8 +3,8 @@ plugins {
 }
 
 def nkStartUrl = project.findProperty("NENKORE_START_URL") ?: "file:///android_asset/index.html"
-def nkVersionName = project.findProperty("NENKORE_VERSION_NAME") ?: "1.1.0"
-def nkVersionCode = (project.findProperty("NENKORE_VERSION_CODE") ?: "110").toInteger()
+def nkVersionName = project.findProperty("NENKORE_VERSION_NAME") ?: "1.2.0"
+def nkVersionCode = (project.findProperty("NENKORE_VERSION_CODE") ?: "120").toInteger()
 def nkGoogleWebClientId = project.findProperty("NENKORE_GOOGLE_WEB_CLIENT_ID") ?: ""
 
 def ksPath = System.getenv("NENKORE_KEYSTORE_PATH") ?: ""
